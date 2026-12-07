@@ -43,6 +43,11 @@ data class AppStrings(
     val profitLabel: String,
     val close: String,
     val inAppStoreLabel: String,
+    val langCode: String = "es",
+    val pvpLabel: String = "PVP",
+    val marginLabel: String = "Margen",
+    val perDayLabel: String = "/día",
+    val shareLabel: String = "Compartir",
     val nichePrefix: String = "Nicho",
     val categoryTranslations: Map<String, String> = emptyMap()
 ) {
@@ -54,6 +59,13 @@ data class AppStrings(
 
     fun imageNicheBadge(category: String): String =
         "${nichePrefix.uppercase()}: ${categoryLabel(category).uppercase()}"
+
+    fun countryDisplayName(code: String): String {
+        val iso = if (code.equals("UK", ignoreCase = true)) "GB" else code.uppercase()
+        val locale = java.util.Locale.forLanguageTag(langCode)
+        val display = java.util.Locale("", iso).getDisplayCountry(locale)
+        return display.ifBlank { code }
+    }
 
     companion object {
         private val CATS_BY_LANG: Map<String, Map<String, String>> = mapOf(
@@ -167,10 +179,35 @@ data class AppStrings(
             "pl" to "Nisza"
         )
 
+        private val EXTRA_LABELS_BY_LANG: Map<String, List<String>> = mapOf(
+            // [pvpLabel, marginLabel, perDayLabel, shareLabel]
+            "es" to listOf("PVP", "Margen", "/día", "Compartir"),
+            "en" to listOf("Price", "Margin", "/day", "Share"),
+            "pt" to listOf("PVP", "Margem", "/dia", "Compartilhar"),
+            "fr" to listOf("Prix", "Marge", "/jour", "Partager"),
+            "de" to listOf("UVP", "Marge", "/Tag", "Teilen"),
+            "it" to listOf("Prezzo", "Margine", "/giorno", "Condividi"),
+            "ru" to listOf("Цена", "Маржа", "/день", "Поделиться"),
+            "hi" to listOf("मूल्य", "मार्जिन", "/दिन", "शेयर"),
+            "id" to listOf("Harga", "Margin", "/hari", "Bagikan"),
+            "ar" to listOf("السعر", "الهامش", "/يوم", "مشاركة"),
+            "ja" to listOf("売価", "利益率", "/日", "共有"),
+            "ko" to listOf("판매가", "마진", "/일", "공유"),
+            "tr" to listOf("Fiyat", "Marj", "/gün", "Paylaş"),
+            "zh" to listOf("售价", "利润率", "/天", "分享"),
+            "pl" to listOf("Cena", "Marża", "/dzień", "Udostępnij")
+        )
+
         fun forLanguage(code: String): AppStrings {
             val lang = code.lowercase()
             val base = baseForLanguage(lang)
+            val extra = EXTRA_LABELS_BY_LANG[lang] ?: EXTRA_LABELS_BY_LANG["es"]!!
             return base.copy(
+                langCode = lang,
+                pvpLabel = extra[0],
+                marginLabel = extra[1],
+                perDayLabel = extra[2],
+                shareLabel = extra[3],
                 nichePrefix = NICHE_PREFIX_BY_LANG[lang] ?: "Nicho",
                 categoryTranslations = CATS_BY_LANG[lang] ?: CATS_BY_LANG["es"]!!
             )

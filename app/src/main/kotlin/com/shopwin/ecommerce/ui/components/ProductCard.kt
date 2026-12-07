@@ -202,7 +202,7 @@ fun ProductCard(
                         modifier = Modifier.padding(bottom = 5.dp)
                     ) {
                         Text(
-                            text = "📦 ${strings.warehouseLabel(ShopwinConstants.countryName(userCountry))}",
+                            text = "📦 ${strings.warehouseLabel(strings.countryDisplayName(userCountry))}",
                             color = Color(0xFF0369A1),
                             fontWeight = FontWeight.Bold,
                             fontSize = 9.5.sp,

@@ -392,7 +392,7 @@ fun ProductDetailSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "📦 ${strings.warehouseLabel(ShopwinConstants.countryName(userCountry))} • Entrega rápida sin aranceles",
+                            text = "📦 ${strings.warehouseLabel(strings.countryDisplayName(userCountry))}",
                             color = Color(0xFF0369A1),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
@@ -458,9 +458,9 @@ fun ProductDetailSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     MetricCol(strings.costLabel, String.format(Locale.US, "$%.2f", product.supplierPrice), ShopwinInk)
-                    MetricCol("PVP", String.format(Locale.US, "$%.2f", product.suggestedPrice), ShopwinRed)
+                    MetricCol(strings.pvpLabel, String.format(Locale.US, "$%.2f", product.suggestedPrice), ShopwinRed)
                     MetricCol(strings.profitLabel, String.format(Locale.US, "+$%.2f", product.profitMargin), ShopwinGreen)
-                    MetricCol("Margen", "${product.profitPercent}%", ShopwinGreen)
+                    MetricCol(strings.marginLabel, "${product.profitPercent}%", ShopwinGreen)
                 }
             }
 
@@ -477,7 +477,7 @@ fun ProductDetailSheet(
                     Text("Score: ${product.trendScore}/100", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 Text(
-                    text = "+${product.dailyOrders}/día • ${formatOrders(product.ordersCount)}",
+                    text = "+${product.dailyOrders}${strings.perDayLabel} • ${formatOrders(product.ordersCount)}",
                     color = ShopwinMuted,
                     fontSize = 12.sp
                 )
@@ -508,7 +508,7 @@ fun ProductDetailSheet(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = "${idx + 1}º ${ShopwinConstants.countryFlag(cs.code)} ${ShopwinConstants.countryName(cs.code)} (${cs.sharePercent}%)",
+                            text = "#${idx + 1} ${ShopwinConstants.countryFlag(cs.code)} ${strings.countryDisplayName(cs.code)} (${cs.sharePercent}%)",
                             fontSize = 11.5.sp,
                             fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Medium,
                             color = if (idx == 0) ShopwinRed else ShopwinInk,
@@ -734,7 +734,7 @@ fun ProductDetailSheet(
                 OutlinedButton(
                     onClick = {
                         val countriesText = rankedCountries.mapIndexed { idx, cs ->
-                            "${idx + 1}º ${ShopwinConstants.countryFlag(cs.code)} ${ShopwinConstants.countryName(cs.code)} (${cs.sharePercent}%)"
+                            "#${idx + 1} ${ShopwinConstants.countryFlag(cs.code)} ${strings.countryDisplayName(cs.code)} (${cs.sharePercent}%)"
                         }.joinToString("\n")
 
                         val shareText = buildString {
@@ -742,10 +742,10 @@ fun ProductDetailSheet(
                             appendLine()
                             appendLine(
                                 "💰 ${strings.costLabel}: ${String.format(Locale.US, "$%.2f", product.supplierPrice)} | " +
-                                    "PVP: ${String.format(Locale.US, "$%.2f", product.suggestedPrice)} | " +
-                                    "${strings.profitLabel}: ${String.format(Locale.US, "+$%.2f", product.profitMargin)} (${product.profitPercent}%)"
+                                    "${strings.pvpLabel}: ${String.format(Locale.US, "$%.2f", product.suggestedPrice)} | " +
+                                    "${strings.profitLabel}: ${String.format(Locale.US, "+$%.2f", product.profitMargin)} (${strings.marginLabel}: ${product.profitPercent}%)"
                             )
-                            appendLine("📈 Score: ${product.trendScore}/100 • +${product.dailyOrders}/día • ${formatOrders(product.ordersCount)}")
+                            appendLine("📈 Score: ${product.trendScore}/100 • +${product.dailyOrders}${strings.perDayLabel} • ${formatOrders(product.ordersCount)}")
                             appendLine()
                             appendLine("🌍 ${strings.countriesRankedTitle}:")
                             append(countriesText)
@@ -765,7 +765,7 @@ fun ProductDetailSheet(
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Share",
+                        text = strings.shareLabel,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
