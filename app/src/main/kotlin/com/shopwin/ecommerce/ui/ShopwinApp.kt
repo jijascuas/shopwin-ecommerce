@@ -328,6 +328,7 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
     if (state.showRouletteConfirmDialog) {
         RouletteConfirmDialog(
             coins = state.coins,
+            strings = strings,
             onConfirmSpin = { viewModel.confirmAndSpinRoulette() },
             onWatchAdForCoins = {
                 viewModel.dismissRouletteConfirm()
@@ -552,6 +553,7 @@ private fun HomeShowcaseContent(
             TopRouletteBanner(
                 hiddenExclusivesCount = state.catalog.exclusiveProducts.size,
                 coins = state.coins,
+                strings = strings,
                 onClick = { viewModel.onRouletteBannerClicked() }
             )
         }

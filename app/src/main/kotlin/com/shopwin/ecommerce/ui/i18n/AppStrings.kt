@@ -48,6 +48,12 @@ data class AppStrings(
     val marginLabel: String = "Margen",
     val perDayLabel: String = "/día",
     val shareLabel: String = "Compartir",
+    val rouletteBadgeTemplate: String = "EXCLUSIVOS ({count})",
+    val rouletteSpinningTitle: String = "BUSCANDO TU GANADOR EXCLUSIVO...",
+    val rouletteSpinningSub: String = "Girando ruleta (4s)...",
+    val rouletteUnlockedBadge: String = "👑 ¡PRODUCTO EXCLUSIVO DESBLOQUEADO!",
+    val viewAnalysis: String = "Ver análisis",
+    val missingCoinsTemplate: String = "Te faltan monedas ({coins}/{cost}).",
     val nichePrefix: String = "Nicho",
     val categoryTranslations: Map<String, String> = emptyMap()
 ) {
@@ -59,6 +65,12 @@ data class AppStrings(
 
     fun imageNicheBadge(category: String): String =
         "${nichePrefix.uppercase()}: ${categoryLabel(category).uppercase()}"
+
+    fun rouletteBadge(count: Int): String =
+        "👑 ${rouletteBadgeTemplate.replace("{count}", count.toString())}"
+
+    fun missingCoinsText(coins: Int, cost: Int): String =
+        missingCoinsTemplate.replace("{coins}", coins.toString()).replace("{cost}", cost.toString())
 
     fun countryDisplayName(code: String): String {
         val iso = if (code.equals("UK", ignoreCase = true)) "GB" else code.uppercase()
@@ -198,16 +210,42 @@ data class AppStrings(
             "pl" to listOf("Cena", "Marża", "/dzień", "Udostępnij")
         )
 
+        private val ROULETTE_EXTRA_BY_LANG: Map<String, List<String>> = mapOf(
+            // [badgeTemplate, spinningTitle, spinningSub, unlockedBadge, viewAnalysis, missingCoins]
+            "es" to listOf("EXCLUSIVOS ({count})", "BUSCANDO TU GANADOR EXCLUSIVO...", "Girando ruleta (4s)...", "👑 ¡EXCLUSIVO DESBLOQUEADO!", "Ver análisis", "Te faltan monedas ({coins}/{cost})."),
+            "en" to listOf("EXCLUSIVES ({count})", "FINDING YOUR EXCLUSIVE WINNER...", "Spinning roulette (4s)...", "👑 EXCLUSIVE UNLOCKED!", "View analysis", "Not enough coins ({coins}/{cost})."),
+            "pt" to listOf("EXCLUSIVOS ({count})", "BUSCANDO SEU EXCLUSIVO...", "Girando roleta (4s)...", "👑 EXCLUSIVO DESBLOQUEADO!", "Ver análise", "Faltam moedas ({coins}/{cost})."),
+            "fr" to listOf("EXCLUSIFS ({count})", "RECHERCHE DE VOTRE EXCLUSIF...", "Rotation en cours (4s)...", "👑 EXCLUSIF DÉBLOQUÉ !", "Voir l'analyse", "Pièces insuffisantes ({coins}/{cost})."),
+            "de" to listOf("EXKLUSIV ({count})", "SUCHE DEINEN EXKLUSIV-HIT...", "Roulette dreht (4s)...", "👑 EXKLUSIV FREIGESCHALTET!", "Analyse ansehen", "Zu wenig Münzen ({coins}/{cost})."),
+            "it" to listOf("ESCLUSIVI ({count})", "CERCO IL TUO ESCLUSIVO...", "Giro in corso (4s)...", "👑 ESCLUSIVO SBLOCCATO!", "Vedi analisi", "Monete insufficienti ({coins}/{cost})."),
+            "ru" to listOf("ЭКСКЛЮЗИВЫ ({count})", "ПОИСК ЭКСКЛЮЗИВНОГО ХИТА...", "Крутим рулетку (4с)...", "👑 ЭКСКЛЮЗИВ ОТКРЫТ!", "Смотреть", "Недостаточно монет ({coins}/{cost})."),
+            "hi" to listOf("एक्सक्लूसिव ({count})", "आपका एक्सक्लूसिव खोज रहे हैं...", "रूलेट घूम रहा है (4s)...", "👑 एक्सक्लूसिव अनलॉक!", "विवरण देखें", "सिक्के कम हैं ({coins}/{cost})."),
+            "id" to listOf("EKSKLUSIF ({count})", "MENCARI PRODUK EKSKLUSIF...", "Memutar rolet (4d)...", "👑 EKSKLUSIF TERBUKA!", "Lihat detail", "Koin kurang ({coins}/{cost})."),
+            "ar" to listOf("حصري ({count})", "جاري البحث عن منتجك الحصري...", "تدوير العجلة (4ث)...", "👑 تم فتح منتج حصري!", "عرض التحليل", "العملات غير كافية ({coins}/{cost})."),
+            "ja" to listOf("限定 ({count})", "限定商品を検索中...", "ルーレット回転中 (4秒)...", "👑 限定商品を解放！", "詳細を見る", "コイン不足 ({coins}/{cost})"),
+            "ko" to listOf("독점 ({count})", "독점 상품 찾는 중...", "룰렛 회전 중 (4초)...", "👑 독점 상품 해제!", "분석 보기", "코인 부족 ({coins}/{cost})"),
+            "tr" to listOf("ÖZEL ({count})", "ÖZEL ÜRÜN ARANIYOR...", "Rulet dönüyor (4sn)...", "👑 ÖZEL ÜRÜN AÇILDI!", "Analizi gör", "Yetersiz jeton ({coins}/{cost})."),
+            "zh" to listOf("独家 ({count})", "正在抽取独家爆品...", "转盘转动中 (4秒)...", "👑 已解锁独家爆品！", "查看详情", "金币不足 ({coins}/{cost})"),
+            "pl" to listOf("EKSKLUZYWNE ({count})", "SZUKAMY TWOJEGO HITU...", "Kręcenie ruletką (4s)...", "👑 ODBLOKOWANO HIT!", "Zobacz analizę", "Za mało monet ({coins}/{cost}).")
+        )
+
         fun forLanguage(code: String): AppStrings {
             val lang = code.lowercase()
             val base = baseForLanguage(lang)
             val extra = EXTRA_LABELS_BY_LANG[lang] ?: EXTRA_LABELS_BY_LANG["es"]!!
+            val rex = ROULETTE_EXTRA_BY_LANG[lang] ?: ROULETTE_EXTRA_BY_LANG["es"]!!
             return base.copy(
                 langCode = lang,
                 pvpLabel = extra[0],
                 marginLabel = extra[1],
                 perDayLabel = extra[2],
                 shareLabel = extra[3],
+                rouletteBadgeTemplate = rex[0],
+                rouletteSpinningTitle = rex[1],
+                rouletteSpinningSub = rex[2],
+                rouletteUnlockedBadge = rex[3],
+                viewAnalysis = rex[4],
+                missingCoinsTemplate = rex[5],
                 nichePrefix = NICHE_PREFIX_BY_LANG[lang] ?: "Nicho",
                 categoryTranslations = CATS_BY_LANG[lang] ?: CATS_BY_LANG["es"]!!
             )

@@ -93,6 +93,7 @@ private val WHEEL_COLORS = listOf(
 fun TopRouletteBanner(
     hiddenExclusivesCount: Int,
     coins: Int,
+    strings: AppStrings,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -157,32 +158,38 @@ fun TopRouletteBanner(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = ShopwinGold.copy(alpha = 0.22f),
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = "👑 EXCLUSIVOS OCULTOS ($hiddenExclusivesCount HOY)",
-                                color = ShopwinGold,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                    Surface(
+                        color = ShopwinGold.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = strings.rouletteBadge(hiddenExclusivesCount),
+                            color = ShopwinGold,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(5.dp))
                     Text(
-                        text = "Ruleta de Productos Ganadores",
+                        text = strings.rouletteTitle,
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Gira y desbloquea 1 ganador oculto no listado",
-                        color = Color.White.copy(alpha = 0.82f),
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
+                        text = strings.rouletteSubtitle,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -195,13 +202,15 @@ fun TopRouletteBanner(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                     ) {
                         Text(
-                            text = "GIRAR",
+                            text = strings.spinBtn,
                             color = if (coins >= ShopwinConstants.ROULETTE_COST_COINS) ShopwinInk else Color.White,
                             fontWeight = FontWeight.Black,
-                            fontSize = 11.sp
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -215,7 +224,9 @@ fun TopRouletteBanner(
                                 text = "${ShopwinConstants.ROULETTE_COST_COINS}",
                                 color = if (coins >= ShopwinConstants.ROULETTE_COST_COINS) ShopwinInk else Color.White,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -231,6 +242,7 @@ fun TopRouletteBanner(
 @Composable
 fun RouletteConfirmDialog(
     coins: Int,
+    strings: AppStrings,
     onConfirmSpin: () -> Unit,
     onWatchAdForCoins: () -> Unit,
     onDismiss: () -> Unit
@@ -248,7 +260,7 @@ fun RouletteConfirmDialog(
         },
         title = {
             Text(
-                text = "¿Quieres girar la ruleta?",
+                text = strings.rouletteConfirmTitle,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
             )
@@ -258,7 +270,7 @@ fun RouletteConfirmDialog(
         } else {
             {
                 Text(
-                    text = "Te faltan monedas (tienes $coins/${ShopwinConstants.ROULETTE_COST_COINS}).",
+                    text = strings.missingCoinsText(coins, ShopwinConstants.ROULETTE_COST_COINS),
                     textAlign = TextAlign.Center,
                     color = ShopwinMuted,
                     fontSize = 14.sp,
@@ -272,7 +284,12 @@ fun RouletteConfirmDialog(
                     onClick = onConfirmSpin,
                     colors = ButtonDefaults.buttonColors(containerColor = ShopwinRed)
                 ) {
-                    Text("Girar (${ShopwinConstants.ROULETTE_COST_COINS} 🪙)", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "${strings.spinBtn} (${ShopwinConstants.ROULETTE_COST_COINS} 🪙)",
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             } else {
                 Button(
@@ -281,13 +298,13 @@ fun RouletteConfirmDialog(
                 ) {
                     Icon(Icons.Default.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Conseguir monedas", fontWeight = FontWeight.Bold)
+                    Text(strings.getCoins, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar", color = ShopwinMuted)
+                Text(strings.cancel, color = ShopwinMuted)
             }
         }
     )
@@ -341,11 +358,11 @@ fun RouletteWheelDialog(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "BUSCANDO TU GANADOR EXCLUSIVO...",
+                        text = strings.rouletteSpinningTitle,
                         color = ShopwinPurple,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
-                        letterSpacing = 0.8.sp,
+                        letterSpacing = 0.6.sp,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(18.dp))
@@ -390,7 +407,7 @@ fun RouletteWheelDialog(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Girando ruleta (4s)...",
+                        text = strings.rouletteSpinningSub,
                         color = ShopwinMuted,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
@@ -409,7 +426,7 @@ fun RouletteWheelDialog(
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
-                            text = "👑 ¡PRODUCTO EXCLUSIVO DESBLOQUEADO!",
+                            text = strings.rouletteUnlockedBadge,
                             color = Color(0xFF92400E),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp,
@@ -529,7 +546,7 @@ fun RouletteWheelDialog(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Cerrar")
+                            Text(strings.close, maxLines = 1, softWrap = false)
                         }
                         Button(
                             onClick = onOpenDetail,
@@ -537,7 +554,7 @@ fun RouletteWheelDialog(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = ShopwinRed)
                         ) {
-                            Text("Ver análisis", fontWeight = FontWeight.Bold)
+                            Text(strings.viewAnalysis, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
