@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -345,6 +346,28 @@ fun ProductDetailSheet(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
+                // Letrero sobre la imagen generica indicando el nicho traducido al idioma de la app
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color.Black.copy(alpha = 0.80f))
+                            )
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = strings.imageNicheBadge(product.category),
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -384,7 +407,7 @@ fun ProductDetailSheet(
             ) {
                 Surface(color = Color(0xFFF3F4F6), shape = RoundedCornerShape(8.dp)) {
                     Text(
-                        text = product.category,
+                        text = strings.categoryLabel(product.category),
                         color = ShopwinInk,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.5.sp,

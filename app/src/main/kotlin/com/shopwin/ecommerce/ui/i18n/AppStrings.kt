@@ -42,13 +42,141 @@ data class AppStrings(
     val costLabel: String,
     val profitLabel: String,
     val close: String,
-    val inAppStoreLabel: String
+    val inAppStoreLabel: String,
+    val nichePrefix: String = "Nicho",
+    val categoryTranslations: Map<String, String> = emptyMap()
 ) {
     fun warehouseLabel(countryName: String): String =
         localWarehouseBadge.replace("{country}", countryName)
 
+    fun categoryLabel(category: String): String =
+        categoryTranslations[category] ?: category
+
+    fun imageNicheBadge(category: String): String =
+        "${nichePrefix.uppercase()}: ${categoryLabel(category).uppercase()}"
+
     companion object {
-        fun forLanguage(code: String): AppStrings = when (code.lowercase()) {
+        private val CATS_BY_LANG: Map<String, Map<String, String>> = mapOf(
+            "es" to mapOf(
+                "Todos" to "Todos", "Electrónica" to "Electrónica", "Hogar" to "Hogar",
+                "Belleza" to "Belleza", "Cocina" to "Cocina", "Fitness" to "Deportes",
+                "Mascotas" to "Mascotas", "Gadgets" to "Gadgets", "Moda" to "Moda",
+                "Coche" to "Coche", "Oficina" to "Oficina", "Bebés" to "Bebés", "Outdoor" to "Aire libre"
+            ),
+            "en" to mapOf(
+                "Todos" to "All", "Electrónica" to "Electronics", "Hogar" to "Home",
+                "Belleza" to "Beauty", "Cocina" to "Kitchen", "Fitness" to "Sports & Fitness",
+                "Mascotas" to "Pets", "Gadgets" to "Gadgets", "Moda" to "Fashion",
+                "Coche" to "Car", "Oficina" to "Office", "Bebés" to "Baby", "Outdoor" to "Outdoor"
+            ),
+            "pt" to mapOf(
+                "Todos" to "Todos", "Electrónica" to "Eletrônicos", "Hogar" to "Casa",
+                "Belleza" to "Beleza", "Cocina" to "Cozinha", "Fitness" to "Esportes",
+                "Mascotas" to "Pets", "Gadgets" to "Gadgets", "Moda" to "Moda",
+                "Coche" to "Carro", "Oficina" to "Escritório", "Bebés" to "Bebês", "Outdoor" to "Ar livre"
+            ),
+            "fr" to mapOf(
+                "Todos" to "Tous", "Electrónica" to "Électronique", "Hogar" to "Maison",
+                "Belleza" to "Beauté", "Cocina" to "Cuisine", "Fitness" to "Sport",
+                "Mascotas" to "Animaux", "Gadgets" to "Gadgets", "Moda" to "Mode",
+                "Coche" to "Auto", "Oficina" to "Bureau", "Bebés" to "Bébé", "Outdoor" to "Plein air"
+            ),
+            "de" to mapOf(
+                "Todos" to "Alle", "Electrónica" to "Elektronik", "Hogar" to "Zuhause",
+                "Belleza" to "Beauty", "Cocina" to "Küche", "Fitness" to "Sport",
+                "Mascotas" to "Haustiere", "Gadgets" to "Gadgets", "Moda" to "Mode",
+                "Coche" to "Auto", "Oficina" to "Büro", "Bebés" to "Baby", "Outdoor" to "Outdoor"
+            ),
+            "it" to mapOf(
+                "Todos" to "Tutti", "Electrónica" to "Elettronica", "Hogar" to "Casa",
+                "Belleza" to "Bellezza", "Cocina" to "Cucina", "Fitness" to "Sport",
+                "Mascotas" to "Animali", "Gadgets" to "Gadget", "Moda" to "Moda",
+                "Coche" to "Auto", "Oficina" to "Ufficio", "Bebés" to "Bambini", "Outdoor" to "Outdoor"
+            ),
+            "ru" to mapOf(
+                "Todos" to "Все", "Electrónica" to "Электроника", "Hogar" to "Дом",
+                "Belleza" to "Красота", "Cocina" to "Кухня", "Fitness" to "Спорт",
+                "Mascotas" to "Питомцы", "Gadgets" to "Гаджеты", "Moda" to "Мода",
+                "Coche" to "Авто", "Oficina" to "Офис", "Bebés" to "Дети", "Outdoor" to "Туризм"
+            ),
+            "hi" to mapOf(
+                "Todos" to "सभी", "Electrónica" to "इलेक्ट्रॉनिक्स", "Hogar" to "घर",
+                "Belleza" to "सौंदर्य", "Cocina" to "रसोई", "Fitness" to "खेल व फिटनेस",
+                "Mascotas" to "पालतू", "Gadgets" to "गैजेट्स", "Moda" to "फ़ैशन",
+                "Coche" to "कार", "Oficina" to "ऑफ़िस", "Bebés" to "शिशु", "Outdoor" to "आउटडोर"
+            ),
+            "id" to mapOf(
+                "Todos" to "Semua", "Electrónica" to "Elektronik", "Hogar" to "Rumah",
+                "Belleza" to "Kecantikan", "Cocina" to "Dapur", "Fitness" to "Olahraga",
+                "Mascotas" to "Hewan", "Gadgets" to "Gadget", "Moda" to "Fashion",
+                "Coche" to "Mobil", "Oficina" to "Kantor", "Bebés" to "Bayi", "Outdoor" to "Outdoor"
+            ),
+            "ar" to mapOf(
+                "Todos" to "الكل", "Electrónica" to "إلكترونيات", "Hogar" to "المنزل",
+                "Belleza" to "الجمال", "Cocina" to "المطبخ", "Fitness" to "الرياضة",
+                "Mascotas" to "حيوانات", "Gadgets" to "أجهزة", "Moda" to "الموضة",
+                "Coche" to "السيارة", "Oficina" to "المكتب", "Bebés" to "الأطفال", "Outdoor" to "خارجي"
+            ),
+            "ja" to mapOf(
+                "Todos" to "すべて", "Electrónica" to "家電", "Hogar" to "ホーム",
+                "Belleza" to "美容", "Cocina" to "キッチン", "Fitness" to "スポーツ",
+                "Mascotas" to "ペット", "Gadgets" to "ガジェット", "Moda" to "ファッション",
+                "Coche" to "車用品", "Oficina" to "オフィス", "Bebés" to "ベビー", "Outdoor" to "アウトドア"
+            ),
+            "ko" to mapOf(
+                "Todos" to "전체", "Electrónica" to "전자기기", "Hogar" to "홈",
+                "Belleza" to "뷰티", "Cocina" to "주방", "Fitness" to "스포츠",
+                "Mascotas" to "반려동물", "Gadgets" to "가젯", "Moda" to "패션",
+                "Coche" to "자동차", "Oficina" to "오피스", "Bebés" to "유아", "Outdoor" to "아웃도어"
+            ),
+            "tr" to mapOf(
+                "Todos" to "Tümü", "Electrónica" to "Elektronik", "Hogar" to "Ev",
+                "Belleza" to "Güzellik", "Cocina" to "Mutfak", "Fitness" to "Spor",
+                "Mascotas" to "Evcil Hayvan", "Gadgets" to "Gadget", "Moda" to "Moda",
+                "Coche" to "Araç", "Oficina" to "Ofis", "Bebés" to "Bebek", "Outdoor" to "Outdoor"
+            ),
+            "zh" to mapOf(
+                "Todos" to "全部", "Electrónica" to "电子", "Hogar" to "家居",
+                "Belleza" to "美妆", "Cocina" to "厨房", "Fitness" to "运动健身",
+                "Mascotas" to "宠物", "Gadgets" to "数码好物", "Moda" to "时尚服饰",
+                "Coche" to "车载", "Oficina" to "办公", "Bebés" to "母婴", "Outdoor" to "户外"
+            ),
+            "pl" to mapOf(
+                "Todos" to "Wszystkie", "Electrónica" to "Elektronika", "Hogar" to "Dom",
+                "Belleza" to "Uroda", "Cocina" to "Kuchnia", "Fitness" to "Sport",
+                "Mascotas" to "Zwierzęta", "Gadgets" to "Gadżety", "Moda" to "Moda",
+                "Coche" to "Auto", "Oficina" to "Biuro", "Bebés" to "Dzieci", "Outdoor" to "Outdoor"
+            )
+        )
+
+        private val NICHE_PREFIX_BY_LANG: Map<String, String> = mapOf(
+            "es" to "Nicho",
+            "en" to "Niche",
+            "pt" to "Nicho",
+            "fr" to "Niche",
+            "de" to "Nische",
+            "it" to "Nicchia",
+            "ru" to "Ниша",
+            "hi" to "श्रेणी",
+            "id" to "Niche",
+            "ar" to "المجال",
+            "ja" to "ジャンル",
+            "ko" to "카테고리",
+            "tr" to "Niş",
+            "zh" to "品类",
+            "pl" to "Nisza"
+        )
+
+        fun forLanguage(code: String): AppStrings {
+            val lang = code.lowercase()
+            val base = baseForLanguage(lang)
+            return base.copy(
+                nichePrefix = NICHE_PREFIX_BY_LANG[lang] ?: "Nicho",
+                categoryTranslations = CATS_BY_LANG[lang] ?: CATS_BY_LANG["es"]!!
+            )
+        }
+
+        private fun baseForLanguage(code: String): AppStrings = when (code) {
             "en" -> AppStrings(
                 tabWinners = "Winners",
                 tabFavorites = "Favorites",

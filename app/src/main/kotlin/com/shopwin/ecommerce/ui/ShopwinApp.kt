@@ -330,6 +330,7 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
         RouletteWheelDialog(
             isSpinning = state.isRouletteSpinning,
             prize = state.roulettePrize,
+            strings = strings,
             isFavorite = state.roulettePrize?.id in state.favoriteIds,
             onToggleFavorite = { viewModel.toggleFavorite(it) },
             onOpenDetail = { viewModel.openWonExclusiveDetail() },
@@ -607,9 +608,11 @@ private fun HomeShowcaseContent(
                         onClick = { viewModel.selectCategory(cat) },
                         label = {
                             Text(
-                                text = cat,
+                                text = strings.categoryLabel(cat),
                                 fontSize = 12.5.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(

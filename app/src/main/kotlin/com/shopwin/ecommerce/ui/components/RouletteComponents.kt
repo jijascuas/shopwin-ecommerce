@@ -65,6 +65,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.shopwin.ecommerce.model.Product
 import com.shopwin.ecommerce.model.ShopwinConstants
+import com.shopwin.ecommerce.ui.i18n.AppStrings
 import com.shopwin.ecommerce.ui.theme.ShopwinGold
 import com.shopwin.ecommerce.ui.theme.ShopwinGreen
 import com.shopwin.ecommerce.ui.theme.ShopwinGreenBg
@@ -299,6 +300,7 @@ fun RouletteConfirmDialog(
 fun RouletteWheelDialog(
     isSpinning: Boolean,
     prize: Product?,
+    strings: AppStrings,
     isFavorite: Boolean,
     onToggleFavorite: (Product) -> Unit,
     onOpenDetail: () -> Unit,
@@ -443,6 +445,27 @@ fun RouletteWheelDialog(
                                 imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = "Guardar en favoritos",
                                 tint = if (isFavorite) ShopwinRed else ShopwinInk
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.80f))
+                                    )
+                                )
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = strings.imageNicheBadge(prize.category),
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 13.sp,
+                                letterSpacing = 0.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
