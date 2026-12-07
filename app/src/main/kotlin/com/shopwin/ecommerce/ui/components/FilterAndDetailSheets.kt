@@ -25,8 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LocalShipping
@@ -299,7 +297,6 @@ fun ProductDetailSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var showSupplierDropdown by remember(product.id) { mutableStateOf(false) }
     var prioritizeCountry by remember(product.id) { mutableStateOf(true) }
 
     val offers = remember(product, userCountry, prioritizeCountry) {
@@ -500,39 +497,155 @@ fun ProductDetailSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Webs donde se puede comprar el producto con etiquetas B2B / Sourcing directo
-            Text(strings.availableStoresTitle, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = ShopwinInk)
+            // Webs donde se puede comprar el producto ordenadas por pais / precio con etiquetas B2B
+            Text(strings.availableStoresTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ShopwinInk)
             Spacer(modifier = Modifier.height(6.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                offers.forEach { offer ->
-                    Surface(
-                        color = if (offer.isB2B) Color(0xFFF3E8FF) else Color(0xFFF3F4F6),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { onOpenSupplierInApp(offer) }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = prioritizeCountry,
+                    onClick = { prioritizeCountry = true },
+                    label = {
+                        Text(
+                            text = "${ShopwinConstants.countryFlag(userCountry)} ${strings.sortByCountryBest}",
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ShopwinRed.copy(alpha = 0.14f),
+                        selectedLabelColor = ShopwinRed
+                    )
+                )
+                FilterChip(
+                    selected = !prioritizeCountry,
+                    onClick = { prioritizeCountry = false },
+                    label = {
+                        Text(
+                            text = strings.sortByCheapest,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = ShopwinGreenBg,
+                        selectedLabelColor = ShopwinGreen
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            offers.forEachIndexed { index, offer ->
+                val hasLocal = offer.warehouseCountries.any { it.equals(userCountry, true) }
+                val isStrongLocal = offer.strongCountries.any { it.equals(userCountry, true) }
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        width = if (index == 0) 1.5.dp else 1.dp,
+                        color = if (index == 0) ShopwinRed else Color(0xFFE5E7EB)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .clickable { onOpenSupplierInApp(offer) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = "${offer.storeName} • $${String.format(Locale.US, "%.2f", offer.price)}",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ShopwinInk
-                            )
-                            if (offer.isB2B && offer.b2bLabel.isNotBlank()) {
-                                Spacer(modifier = Modifier.width(4.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Store,
+                                    contentDescription = null,
+                                    tint = if (offer.isB2B) ShopwinPurple else ShopwinRed,
+                                    modifier = Modifier.size(16.dp)
+                                )
                                 Text(
-                                    text = "(${offer.b2bLabel})",
-                                    fontSize = 10.sp,
+                                    text = offer.storeName,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = ShopwinPurple
+                                    fontSize = 14.sp,
+                                    color = ShopwinInk,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (offer.isB2B && offer.b2bLabel.isNotBlank()) {
+                                    Surface(
+                                        color = Color(0xFFF3E8FF),
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = offer.b2bLabel,
+                                            color = ShopwinPurple,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.5.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(3.dp))
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (hasLocal) {
+                                    Text(
+                                        text = "📦 ${ShopwinConstants.countryFlag(userCountry)}",
+                                        color = Color(0xFF0369A1),
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                } else if (isStrongLocal) {
+                                    Text(
+                                        text = "⭐ $userCountry",
+                                        color = ShopwinOrange,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                                Text(
+                                    text = if (offer.isB2B) "MOQ ${offer.minOrderQty} • ${offer.shippingEstimate}" else offer.shippingEstimate,
+                                    color = ShopwinMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Text(
+                            text = String.format(Locale.US, "$%.2f", offer.price),
+                            fontWeight = FontWeight.Black,
+                            fontSize = 16.sp,
+                            color = if (index == 0) ShopwinGreen else ShopwinInk,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
@@ -566,7 +679,7 @@ fun ProductDetailSheet(
             HorizontalDivider(color = Color(0xFFE5E7EB))
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Botones principales: Favorito, Compartir y Boton rojo "Buscar proveedor" (abre desplegable)
+            // Botones inferiores limpios (Favoritos y Compartir, sin el boton rojo redundante)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -574,12 +687,24 @@ fun ProductDetailSheet(
                 OutlinedButton(
                     onClick = onToggleFavorite,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(48.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = null,
-                        tint = if (isFavorite) ShopwinRed else ShopwinInk
+                        tint = if (isFavorite) ShopwinRed else ShopwinInk,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = strings.tabFavorites,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        color = ShopwinInk,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
@@ -595,182 +720,20 @@ fun ProductDetailSheet(
                         context.startActivity(Intent.createChooser(shareIntent, "SHOPWIN"))
                     },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(48.dp)
-                ) {
-                    Icon(Icons.Default.Share, contentDescription = "Share")
-                }
-
-                Button(
-                    onClick = { showSupplierDropdown = !showSupplierDropdown },
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ShopwinRed)
+                        .heightIn(min = 48.dp)
                 ) {
-                    Text(strings.findSupplier, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Icon(
-                        imageVector = if (showSupplierDropdown) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                    Text(
+                        text = "Share",
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        color = ShopwinInk,
+                        fontWeight = FontWeight.SemiBold
                     )
-                }
-            }
-
-            // Desplegable de TODAS las tiendas online ordenadas por conveniencia para el pais y precio
-            if (showSupplierDropdown) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    color = Color(0xFFF9FAFB),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = strings.supplierModalTitle,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
-                            color = ShopwinInk
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = prioritizeCountry,
-                                onClick = { prioritizeCountry = true },
-                                label = {
-                                    Text(
-                                        "${ShopwinConstants.countryFlag(userCountry)} ${strings.sortByCountryBest}",
-                                        fontSize = 11.sp
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ShopwinRed.copy(alpha = 0.14f),
-                                    selectedLabelColor = ShopwinRed
-                                )
-                            )
-                            FilterChip(
-                                selected = !prioritizeCountry,
-                                onClick = { prioritizeCountry = false },
-                                label = { Text(strings.sortByCheapest, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = ShopwinGreenBg,
-                                    selectedLabelColor = ShopwinGreen
-                                )
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        offers.forEachIndexed { index, offer ->
-                            val hasLocal = offer.warehouseCountries.any { it.equals(userCountry, true) }
-                            val isStrongLocal = offer.strongCountries.any { it.equals(userCountry, true) }
-                            Surface(
-                                color = Color.White,
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(
-                                    width = if (index == 0) 1.5.dp else 1.dp,
-                                    color = if (index == 0) ShopwinRed else Color(0xFFE5E7EB)
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clickable { onOpenSupplierInApp(offer) }
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Default.Store,
-                                                contentDescription = null,
-                                                tint = if (offer.isB2B) ShopwinPurple else ShopwinRed,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = offer.storeName,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 14.sp,
-                                                color = ShopwinInk
-                                            )
-                                            if (offer.isB2B && offer.b2bLabel.isNotBlank()) {
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Surface(
-                                                    color = Color(0xFFF3E8FF),
-                                                    shape = RoundedCornerShape(6.dp)
-                                                ) {
-                                                    Text(
-                                                        text = offer.b2bLabel,
-                                                        color = ShopwinPurple,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 9.5.sp,
-                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-
-                                        Spacer(modifier = Modifier.height(3.dp))
-
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            if (hasLocal) {
-                                                Text(
-                                                    text = "📦 Almacén ${ShopwinConstants.countryFlag(userCountry)}",
-                                                    color = Color(0xFF0369A1),
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            } else if (isStrongLocal) {
-                                                Text(
-                                                    text = "⭐ Top en ${userCountry}",
-                                                    color = ShopwinOrange,
-                                                    fontSize = 10.5.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            }
-                                            Text(
-                                                text = if (offer.isB2B) "MOQ ${offer.minOrderQty} uds • ${offer.shippingEstimate}" else offer.shippingEstimate,
-                                                color = ShopwinMuted,
-                                                fontSize = 10.5.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            text = String.format(Locale.US, "$%.2f", offer.price),
-                                            fontWeight = FontWeight.Black,
-                                            fontSize = 16.sp,
-                                            color = if (index == 0) ShopwinGreen else ShopwinInk
-                                        )
-                                        if (index == 0) {
-                                            Text(
-                                                text = "Mejor opción",
-                                                color = ShopwinGreen,
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }

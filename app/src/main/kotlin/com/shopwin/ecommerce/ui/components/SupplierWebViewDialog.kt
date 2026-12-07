@@ -3,7 +3,11 @@ package com.shopwin.ecommerce.ui.components
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.Uri
+import android.webkit.CookieManager
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -52,24 +56,33 @@ import com.shopwin.ecommerce.ui.theme.ShopwinInk
 import com.shopwin.ecommerce.ui.theme.ShopwinMuted
 import com.shopwin.ecommerce.ui.theme.ShopwinPurple
 import com.shopwin.ecommerce.ui.theme.ShopwinRed
+import java.net.URLEncoder
 import java.util.Locale
+
+private const val MOBILE_CHROME_UA =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.135 Mobile Safari/537.36"
 
 /**
  * Visor WebView integrado dentro de la propia app para abrir la tienda del producto
- * sin salir a navegadores externos ni permitir saltos a enlaces externos/intent.
+ * sin salir a apps/navegadores externos. Incluye User-Agent Chrome movil, cookies
+ * habilitadas y respaldo automatico si la pagina devuelve error HTTP.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun SupplierWebViewDialog(
     offer: SupplierOffer,
+    productQuery: String,
     strings: AppStrings,
     onDismiss: () -> Unit
 ) {
     var isLoading by remember { mutableStateOf(true) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    val allowedRootHost = remember(offer.url) {
-        extractRootDomain(Uri.parse(offer.url).host.orEmpty())
+    val fallbackSearchUrl = remember(offer.url, productQuery) {
+        val rootHost = extractRootDomain(Uri.parse(offer.url).host.orEmpty())
+        val shortTerms = productQuery.trim().split(Regex("\\s+")).take(3).joinToString(" ")
+        val query = URLEncoder.encode("site:$rootHost $shortTerms", "UTF-8")
+        "https://www.google.com/search?q=$query"
     }
 
     Dialog(
@@ -82,58 +95,57 @@ fun SupplierWebViewDialog(
                 .background(Color.White)
                 .statusBarsPadding()
         ) {
-            // Barra superior limpia de la tienda integrada
+            // Barra superior limpia y adaptable a todos los idiomas (sin textos rotos en vertical)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.White)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                IconButton(onClick = {
+                    val wv = webViewRef
+                    if (wv != null && wv.canGoBack()) wv.goBack() else onDismiss()
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ShopwinInk)
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
                 ) {
-                    IconButton(onClick = {
-                        val wv = webViewRef
-                        if (wv != null && wv.canGoBack()) wv.goBack() else onDismiss()
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás", tint = ShopwinInk)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = offer.storeName,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            color = ShopwinInk,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Text(
+                            text = String.format(Locale.US, "$%.2f", offer.price),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.5.sp,
+                            color = ShopwinRed,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = offer.storeName,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp,
-                                color = ShopwinInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = String.format(Locale.US, "$%.2f", offer.price),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 13.sp,
-                                color = ShopwinRed
-                            )
-                            if (offer.isB2B && offer.b2bLabel.isNotBlank()) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    color = ShopwinPurple.copy(alpha = 0.12f),
-                                    shape = RoundedCornerShape(6.dp)
-                                ) {
-                                    Text(
-                                        text = offer.b2bLabel,
-                                        color = ShopwinPurple,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                        }
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
@@ -146,15 +158,35 @@ fun SupplierWebViewDialog(
                                 text = strings.inAppStoreLabel,
                                 color = ShopwinMuted,
                                 fontSize = 11.sp,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
+                        }
+
+                        if (offer.isB2B && offer.b2bLabel.isNotBlank()) {
+                            Surface(
+                                color = ShopwinPurple.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = offer.b2bLabel,
+                                    color = ShopwinPurple,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                 }
 
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { webViewRef?.reload() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Recargar", tint = ShopwinInk)
+                        Icon(Icons.Default.Refresh, contentDescription = "Reload", tint = ShopwinInk)
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = strings.close, tint = ShopwinInk)
@@ -179,11 +211,20 @@ fun SupplierWebViewDialog(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
                         WebView(context).apply {
+                            var usedFallback = false
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.databaseEnabled = true
                             settings.useWideViewPort = true
                             settings.loadWithOverviewMode = true
                             settings.setSupportMultipleWindows(false)
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            settings.userAgentString = MOBILE_CHROME_UA
+
+                            val cookieManager = CookieManager.getInstance()
+                            cookieManager.setAcceptCookie(true)
+                            cookieManager.setAcceptThirdPartyCookies(this, true)
+
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     isLoading = true
@@ -199,17 +240,32 @@ fun SupplierWebViewDialog(
                                 ): Boolean {
                                     val target = request?.url ?: return true
                                     val scheme = target.scheme?.lowercase(Locale.US).orEmpty()
-                                    // Bloquear intents externos, Play Store y esquemas de apps externas
-                                    if (scheme != "http" && scheme != "https") {
-                                        return true
+                                    // Bloquear unicamente saltos a apps externas (intent://, market://, temu://, etc.)
+                                    // y permitir redirecciones HTTP/HTTPS normales de la tienda dentro del WebView.
+                                    return scheme != "http" && scheme != "https"
+                                }
+
+                                override fun onReceivedError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    error: WebResourceError?
+                                ) {
+                                    if (request?.isForMainFrame == true && !usedFallback) {
+                                        usedFallback = true
+                                        view?.loadUrl(fallbackSearchUrl)
                                     }
-                                    // Mantener la navegacion dentro del dominio de la tienda (evita enlaces externos)
-                                    val host = target.host.orEmpty()
-                                    val targetRoot = extractRootDomain(host)
-                                    if (allowedRootHost.isNotEmpty() && targetRoot != allowedRootHost) {
-                                        return true
+                                }
+
+                                override fun onReceivedHttpError(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                    errorResponse: WebResourceResponse?
+                                ) {
+                                    val status = errorResponse?.statusCode ?: 200
+                                    if (request?.isForMainFrame == true && status >= 400 && !usedFallback) {
+                                        usedFallback = true
+                                        view?.loadUrl(fallbackSearchUrl)
                                     }
-                                    return false
                                 }
                             }
                             loadUrl(offer.url)

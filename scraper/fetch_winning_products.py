@@ -53,7 +53,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 1.00,
         "strongCountries": ["ES", "BR", "FR", "PL", "RU", "US", "MX", "UK", "DE", "IT", "PT", "CL", "CO"],
         "warehouses": ["ES", "US", "DE", "FR", "PL", "UK", "BR", "MX"],
-        "urlTemplate": "https://www.aliexpress.com/w/wholesale-{slug}.html?SearchText={q}&SortType=price_asc",
+        "urlTemplate": "https://www.aliexpress.com/wholesale?SearchText={q}",
     },
     {
         "name": "Temu",
@@ -62,7 +62,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 0.94,
         "strongCountries": ["US", "UK", "ES", "DE", "FR", "MX", "CA", "AU", "IT", "PT", "PL"],
         "warehouses": ["US", "ES", "DE", "UK", "MX", "FR", "IT"],
-        "urlTemplate": "https://www.temu.com/search_result.html?search_key={q}&sort=price_asc",
+        "urlTemplate": "https://www.temu.com/search_result.html?search_key={q}",
     },
     {
         "name": "Banggood",
@@ -71,7 +71,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 1.06,
         "strongCountries": ["ES", "DE", "UK", "US", "FR", "IT", "PL", "BR", "AU"],
         "warehouses": ["ES", "DE", "US", "UK", "FR", "PL"],
-        "urlTemplate": "https://www.banggood.com/search/{slug}.html?from=nav&sort=2",
+        "urlTemplate": "https://m.banggood.com/search/{slug}.html",
     },
     {
         "name": "DHgate",
@@ -80,7 +80,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 0.86,
         "strongCountries": ["US", "UK", "CA", "AU", "ES", "FR", "DE"],
         "warehouses": ["US", "UK", "DE", "ES"],
-        "urlTemplate": "https://www.dhgate.com/wholesale/search.do?act=search&searchkey={q}&sort=2",
+        "urlTemplate": "https://m.dhgate.com/search.do?key={q}",
     },
     {
         "name": "Shein",
@@ -89,7 +89,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 0.96,
         "strongCountries": ["ES", "MX", "US", "BR", "FR", "IT", "UK", "DE", "CO", "AR", "CL"],
         "warehouses": ["ES", "US", "MX", "DE", "BR"],
-        "urlTemplate": "https://www.shein.com/pdsearch/{q}/?sort=3",
+        "urlTemplate": "https://m.shein.com/pdsearch/{q}/",
     },
     {
         "name": "Geekbuying",
@@ -98,7 +98,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 1.09,
         "strongCountries": ["ES", "DE", "IT", "FR", "PL", "UK", "US"],
         "warehouses": ["ES", "DE", "PL", "IT", "US"],
-        "urlTemplate": "https://www.geekbuying.com/search?keyword={q}&sort=price_asc",
+        "urlTemplate": "https://m.geekbuying.com/search?keyword={q}",
     },
     {
         "name": "Wish",
@@ -116,7 +116,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 1.08,
         "strongCountries": ["ES", "DE", "FR", "IT", "UK", "US", "BR"],
         "warehouses": ["ES", "DE", "US"],
-        "urlTemplate": "https://www.gearbest.com/sale/{slug}/",
+        "urlTemplate": "https://www.gearbest.com/search?keyword={q}",
     },
     {
         "name": "Alibaba",
@@ -125,7 +125,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 0.62,
         "strongCountries": ["US", "UK", "ES", "DE", "MX", "BR", "CA", "AU", "FR", "IT", "IN", "TR"],
         "warehouses": ["US", "DE", "ES", "UK"],
-        "urlTemplate": "https://www.alibaba.com/trade/search?SearchText={q}&sortType=price_asc",
+        "urlTemplate": "https://m.alibaba.com/trade/search?SearchText={q}",
     },
     {
         "name": "1688.com",
@@ -143,7 +143,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 0.66,
         "strongCountries": ["US", "DE", "UK", "ES", "FR", "MX", "BR", "AU", "IN"],
         "warehouses": ["US", "DE"],
-        "urlTemplate": "https://www.made-in-china.com/productdirectory.do?word={q}&subaction=hunt&style=b",
+        "urlTemplate": "https://m.made-in-china.com/search/product?word={q}",
     },
     {
         "name": "Global Sources",
@@ -170,7 +170,7 @@ STORES: list[dict[str, Any]] = [
         "priceMult": 0.58,
         "strongCountries": ["CN", "JP", "KR", "AU", "US", "ES", "UK", "CA"],
         "warehouses": [],
-        "urlTemplate": "https://s.taobao.com/search?q={q}&sort=price-asc",
+        "urlTemplate": "https://s.taobao.com/search?q={q}",
     },
 ]
 
@@ -425,8 +425,12 @@ def slugify(text: str) -> str:
 
 
 def build_store_url(store: dict[str, Any], exact_query: str) -> str:
-    q = urllib.parse.quote_plus(exact_query)
-    slug = slugify(exact_query)
+    # Usamos las 3 palabras clave principales del producto para que siempre devuelva
+    # un listado real de productos de ese tipo en cualquier tienda sin dar error de 0 resultados.
+    core_words = [w for w in re.split(r"\s+", exact_query.strip()) if len(w) > 1][:3]
+    clean_query = " ".join(core_words) if core_words else exact_query
+    q = urllib.parse.quote_plus(clean_query)
+    slug = slugify(clean_query)
     return store["urlTemplate"].format(q=q, slug=slug)
 
 

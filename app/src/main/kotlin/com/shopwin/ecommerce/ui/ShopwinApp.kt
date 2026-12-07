@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -150,7 +151,16 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                         selected = state.selectedTab == ShopwinTab.HOME,
                         onClick = { viewModel.selectTab(ShopwinTab.HOME) },
                         icon = { Icon(Icons.Default.Storefront, contentDescription = strings.tabWinners) },
-                        label = { Text(strings.tabWinners, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        label = {
+                            Text(
+                                text = strings.tabWinners,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ShopwinRed,
                             selectedTextColor = ShopwinRed,
@@ -173,7 +183,16 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                                 Icon(Icons.Default.Favorite, contentDescription = strings.tabFavorites)
                             }
                         },
-                        label = { Text(strings.tabFavorites, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        label = {
+                            Text(
+                                text = strings.tabFavorites,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ShopwinRed,
                             selectedTextColor = ShopwinRed,
@@ -196,7 +215,16 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = strings.tabExclusives)
                             }
                         },
-                        label = { Text(strings.tabExclusives, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        label = {
+                            Text(
+                                text = strings.tabExclusives,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ShopwinPurple,
                             selectedTextColor = ShopwinPurple,
@@ -322,8 +350,11 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
     }
 
     state.activeWebViewOffer?.let { offer ->
+        val query = state.selectedProduct?.exactSearchQuery?.ifBlank { state.selectedProduct?.title.orEmpty() }
+            ?: offer.storeName
         SupplierWebViewDialog(
             offer = offer,
+            productQuery = query,
             strings = strings,
             onDismiss = { viewModel.closeSupplierWebView() }
         )
