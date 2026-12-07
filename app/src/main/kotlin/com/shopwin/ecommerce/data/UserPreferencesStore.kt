@@ -36,7 +36,8 @@ class UserPreferencesStore(private val context: Context) {
     }
 
     val coinsFlow: Flow<Int> = context.shopwinDataStore.data.map { prefs ->
-        prefs[Keys.COINS] ?: ShopwinConstants.INITIAL_WELCOME_COINS
+        (prefs[Keys.COINS] ?: ShopwinConstants.INITIAL_WELCOME_COINS)
+            .coerceIn(0, ShopwinConstants.MAX_COINS)
     }
 
     val favoritesFlow: Flow<List<Product>> = context.shopwinDataStore.data.map { prefs ->
@@ -83,7 +84,7 @@ class UserPreferencesStore(private val context: Context) {
         var updated = 0
         context.shopwinDataStore.edit { prefs ->
             val current = prefs[Keys.COINS] ?: ShopwinConstants.INITIAL_WELCOME_COINS
-            updated = (current + amount).coerceAtLeast(0)
+            updated = (current + amount).coerceIn(0, ShopwinConstants.MAX_COINS)
             prefs[Keys.COINS] = updated
         }
         return updated
@@ -117,11 +118,21 @@ class UserPreferencesStore(private val context: Context) {
                 current.filterNot { it.id == product.id }
             } else {
                 isNowFavorite = true
-                listOf(product) + current
+                (listOf(product) + current).take(ShopwinConstants.MAX_SAVED_PRODUCTS)
             }
             prefs[Keys.FAVORITES_JSON] = json.encodeToString(updated)
         }
         return isNowFavorite
+    }
+
+    suspend fun removeFavorite(productId: String) {
+        context.shopwinDataStore.edit { prefs ->
+            val current = prefs[Keys.FAVORITES_JSON]?.let {
+                runCatching { json.decodeFromString<List<Product>>(it) }.getOrDefault(emptyList())
+            } ?: emptyList()
+            val updated = current.filterNot { it.id == productId }
+            prefs[Keys.FAVORITES_JSON] = json.encodeToString(updated)
+        }
     }
 
     suspend fun addUnlockedExclusive(product: Product) {
@@ -129,7 +140,18 @@ class UserPreferencesStore(private val context: Context) {
             val current = prefs[Keys.UNLOCKED_EXCLUSIVES_JSON]?.let {
                 runCatching { json.decodeFromString<List<Product>>(it) }.getOrDefault(emptyList())
             } ?: emptyList()
-            val updated = listOf(product) + current.filterNot { it.id == product.id }
+            val updated = (listOf(product) + current.filterNot { it.id == product.id })
+                .take(ShopwinConstants.MAX_SAVED_PRODUCTS)
+            prefs[Keys.UNLOCKED_EXCLUSIVES_JSON] = json.encodeToString(updated)
+        }
+    }
+
+    suspend fun removeUnlockedExclusive(productId: String) {
+        context.shopwinDataStore.edit { prefs ->
+            val current = prefs[Keys.UNLOCKED_EXCLUSIVES_JSON]?.let {
+                runCatching { json.decodeFromString<List<Product>>(it) }.getOrDefault(emptyList())
+            } ?: emptyList()
+            val updated = current.filterNot { it.id == productId }
             prefs[Keys.UNLOCKED_EXCLUSIVES_JSON] = json.encodeToString(updated)
         }
     }

@@ -338,6 +338,23 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun deleteFavorite(product: Product) {
+        viewModelScope.launch {
+            prefsStore.removeFavorite(product.id)
+            _snackbar.value = uiState.value.strings.removedFromFavorites
+            val coins = prefsStore.getCoinsSnapshot()
+            val favIds = uiState.value.favoriteIds - product.id
+            repository.syncUserStateToCloud(currentAnonUid, coins, favIds.toList())
+        }
+    }
+
+    fun deleteUnlockedExclusive(product: Product) {
+        viewModelScope.launch {
+            prefsStore.removeUnlockedExclusive(product.id)
+            _snackbar.value = "Eliminado de Exclusivos"
+        }
+    }
+
     fun watchRewardedAdForCoins(activity: Activity?) {
         if (activity == null) return
         adMobManager.showRewardedAd(

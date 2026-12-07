@@ -257,26 +257,30 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                     activity = activity
                 )
                 ShopwinTab.FAVORITES -> SavedProductsContent(
-                    title = strings.favoritesTitle,
+                    title = "${strings.favoritesTitle} (${state.favorites.size}/${ShopwinConstants.MAX_SAVED_PRODUCTS})",
                     subtitle = strings.favoritesSubtitle,
                     emptyMessage = strings.favoritesEmpty,
                     products = state.favorites,
                     userCountry = state.userCountry,
                     strings = strings,
                     favoriteIds = state.favoriteIds,
+                    showFavoriteIcon = false,
                     onProductClick = { viewModel.openProduct(it, fromMainScreen = false, activity = activity) },
-                    onToggleFavorite = { viewModel.toggleFavorite(it) }
+                    onToggleFavorite = { viewModel.toggleFavorite(it) },
+                    onDeleteProduct = { viewModel.deleteFavorite(it) }
                 )
                 ShopwinTab.EXCLUSIVES -> SavedProductsContent(
-                    title = strings.exclusivesTitle,
+                    title = "${strings.exclusivesTitle} (${state.unlockedExclusives.size}/${ShopwinConstants.MAX_SAVED_PRODUCTS})",
                     subtitle = strings.exclusivesSubtitle,
                     emptyMessage = strings.exclusivesEmpty,
                     products = state.unlockedExclusives,
                     userCountry = state.userCountry,
                     strings = strings,
                     favoriteIds = state.favoriteIds,
+                    showFavoriteIcon = true,
                     onProductClick = { viewModel.openProduct(it, fromMainScreen = false, activity = activity) },
-                    onToggleFavorite = { viewModel.toggleFavorite(it) }
+                    onToggleFavorite = { viewModel.toggleFavorite(it) },
+                    onDeleteProduct = { viewModel.deleteUnlockedExclusive(it) }
                 )
             }
         }
@@ -695,8 +699,10 @@ private fun SavedProductsContent(
     userCountry: String,
     strings: AppStrings,
     favoriteIds: Set<String>,
+    showFavoriteIcon: Boolean,
     onProductClick: (com.shopwin.ecommerce.model.Product) -> Unit,
-    onToggleFavorite: (com.shopwin.ecommerce.model.Product) -> Unit
+    onToggleFavorite: (com.shopwin.ecommerce.model.Product) -> Unit,
+    onDeleteProduct: (com.shopwin.ecommerce.model.Product) -> Unit
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -739,7 +745,9 @@ private fun SavedProductsContent(
                     strings = strings,
                     isFavorite = product.id in favoriteIds,
                     onClick = { onProductClick(product) },
-                    onToggleFavorite = { onToggleFavorite(product) }
+                    onToggleFavorite = { onToggleFavorite(product) },
+                    onDelete = { onDeleteProduct(product) },
+                    showFavoriteIcon = showFavoriteIcon
                 )
             }
         }

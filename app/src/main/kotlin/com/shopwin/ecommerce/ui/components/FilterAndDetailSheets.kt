@@ -802,7 +802,7 @@ fun CoinsRewardDialog(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        text = "Saldo actual: $coins monedas",
+                        text = "Saldo actual: $coins / ${ShopwinConstants.MAX_COINS} monedas",
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFF92400E),
                         fontSize = 15.sp,
@@ -818,7 +818,11 @@ fun CoinsRewardDialog(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Puedes elegir ver un anuncio bonificado a pantalla completa para recibir +${ShopwinConstants.REWARDED_AD_COINS} monedas al instante.",
+                    text = if (coins >= ShopwinConstants.MAX_COINS) {
+                        "Has alcanzado el máximo de ${ShopwinConstants.MAX_COINS} monedas. ¡Canjéalas en la ruleta!"
+                    } else {
+                        "Puedes elegir ver un anuncio bonificado a pantalla completa para recibir +${ShopwinConstants.REWARDED_AD_COINS} monedas al instante."
+                    },
                     textAlign = TextAlign.Center,
                     color = ShopwinInk,
                     fontWeight = FontWeight.Medium,
@@ -829,6 +833,7 @@ fun CoinsRewardDialog(
         confirmButton = {
             Button(
                 onClick = onWatchRewardedAd,
+                enabled = coins < ShopwinConstants.MAX_COINS,
                 colors = ButtonDefaults.buttonColors(containerColor = ShopwinOrange)
             ) {
                 Icon(Icons.Default.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
