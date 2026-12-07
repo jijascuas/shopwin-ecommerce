@@ -733,14 +733,29 @@ fun ProductDetailSheet(
 
                 OutlinedButton(
                     onClick = {
+                        val countriesText = rankedCountries.mapIndexed { idx, cs ->
+                            "${idx + 1}º ${ShopwinConstants.countryFlag(cs.code)} ${ShopwinConstants.countryName(cs.code)} (${cs.sharePercent}%)"
+                        }.joinToString("\n")
+
+                        val shareText = buildString {
+                            appendLine("SHOPWIN (Google Play): ${product.title}")
+                            appendLine()
+                            appendLine(
+                                "💰 ${strings.costLabel}: ${String.format(Locale.US, "$%.2f", product.supplierPrice)} | " +
+                                    "PVP: ${String.format(Locale.US, "$%.2f", product.suggestedPrice)} | " +
+                                    "${strings.profitLabel}: ${String.format(Locale.US, "+$%.2f", product.profitMargin)} (${product.profitPercent}%)"
+                            )
+                            appendLine("📈 Score: ${product.trendScore}/100 • +${product.dailyOrders}/día • ${formatOrders(product.ordersCount)}")
+                            appendLine()
+                            appendLine("🌍 ${strings.countriesRankedTitle}:")
+                            append(countriesText)
+                        }
+
                         val shareIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                "SHOPWIN: ${product.title} | +$${product.profitMargin} (${product.profitPercent}%)"
-                            )
+                            putExtra(Intent.EXTRA_TEXT, shareText)
                         }
-                        context.startActivity(Intent.createChooser(shareIntent, "SHOPWIN"))
+                        context.startActivity(Intent.createChooser(shareIntent, "SHOPWIN (Google Play)"))
                     },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
