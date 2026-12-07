@@ -1,6 +1,9 @@
 package com.shopwin.ecommerce.ui
 
 import android.app.Activity
+import android.net.Uri
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -345,7 +348,25 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
             strings = strings,
             isFavorite = product.id in state.favoriteIds,
             onToggleFavorite = { viewModel.toggleFavorite(product) },
-            onOpenSupplierInApp = { offer -> viewModel.openSupplierInApp(offer) },
+            onOpenSupplierInApp = { offer ->
+                // Abre la tienda dentro de la propia app mediante Chrome Custom Tabs
+                // (motor completo de Chrome, sin bloqueos tactiles ni paginas en blanco)
+                val launched = runCatching {
+                    val colorParams = CustomTabColorSchemeParams.Builder()
+                        .setToolbarColor(android.graphics.Color.WHITE)
+                        .build()
+                    val customTabs = CustomTabsIntent.Builder()
+                        .setDefaultColorSchemeParams(colorParams)
+                        .setShowTitle(true)
+                        .setUrlBarHidingEnabled(true)
+                        .build()
+                    customTabs.launchUrl(context, Uri.parse(offer.url))
+                    true
+                }.getOrDefault(false)
+                if (!launched) {
+                    viewModel.openSupplierInApp(offer)
+                }
+            },
             onDismiss = { viewModel.closeProductDetail() }
         )
     }
@@ -631,7 +652,7 @@ private fun HomeShowcaseContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -639,11 +660,6 @@ private fun HomeShowcaseContent(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
                     color = ShopwinInk
-                )
-                Text(
-                    text = "${ShopwinConstants.countryFlag(state.userCountry)} ${state.syncSourceLabel}",
-                    fontSize = 11.sp,
-                    color = ShopwinMuted
                 )
             }
         }

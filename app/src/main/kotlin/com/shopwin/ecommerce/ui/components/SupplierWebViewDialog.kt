@@ -214,12 +214,12 @@ fun SupplierWebViewDialog(
                             var usedFallback = false
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            settings.databaseEnabled = true
                             settings.useWideViewPort = true
                             settings.loadWithOverviewMode = true
                             settings.setSupportMultipleWindows(false)
                             settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                             settings.userAgentString = MOBILE_CHROME_UA
+                            webChromeClient = android.webkit.WebChromeClient()
 
                             val cookieManager = CookieManager.getInstance()
                             cookieManager.setAcceptCookie(true)

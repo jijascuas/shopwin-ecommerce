@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlin.random.Random
 
 private val Context.shopwinDataStore: DataStore<Preferences> by preferencesDataStore(name = "shopwin_prefs")
 
@@ -136,24 +135,18 @@ class UserPreferencesStore(private val context: Context) {
     }
 
     /**
-     * Registra cada apertura de producto desde la pantalla principal.
-     * Devuelve true cada 7 a 10 aperturas (umbral aleatorio entre 7 y 10) para mostrar
-     * el anuncio intersticial de AdMob.
+     * Registra cada apertura de producto ganador desde la pantalla principal.
+     * Devuelve true exactamente cada 5 aperturas para mostrar el anuncio intersticial de AdMob.
      */
     suspend fun recordMainProductOpenAndShouldShowInterstitial(): Boolean {
         var shouldShow = false
         context.shopwinDataStore.edit { prefs ->
-            val threshold = prefs[Keys.INTERSTITIAL_THRESHOLD] ?: Random.nextInt(7, 11)
             val nextCount = (prefs[Keys.PRODUCT_OPENS_SINCE_AD] ?: 0) + 1
-            if (nextCount >= threshold) {
+            if (nextCount >= 5) {
                 shouldShow = true
                 prefs[Keys.PRODUCT_OPENS_SINCE_AD] = 0
-                prefs[Keys.INTERSTITIAL_THRESHOLD] = Random.nextInt(7, 11)
             } else {
                 prefs[Keys.PRODUCT_OPENS_SINCE_AD] = nextCount
-                if (prefs[Keys.INTERSTITIAL_THRESHOLD] == null) {
-                    prefs[Keys.INTERSTITIAL_THRESHOLD] = threshold
-                }
             }
         }
         return shouldShow
