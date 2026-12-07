@@ -61,13 +61,18 @@ class ProductRepository(
      */
     suspend fun fetchDailyCatalog(): Pair<DailyCatalog, String> = withContext(Dispatchers.IO) {
         // 1) Intentar desde GitHub Raw (actualizado automaticamente por GitHub Actions cada 24h)
-        fetchFromGitHub()?.let { return@withContext it to "GitHub 24h Sync" }
+        fetchFromGitHub()?.takeIf { it.version >= 2 && it.products.isNotEmpty() }
+            ?.let { return@withContext it to "GitHub 24h Sync" }
 
-        // 2) Intentar desde Firebase Firestore (shopwin-ecommerce)
+        // 2) Fallback local v2 incluido en el APK (100 productos + 14 tiendas)
+        val local = loadBundledCatalog()
+        if (local.products.isNotEmpty()) {
+            return@withContext local to "Catálogo 100 del día"
+        }
+
+        // 3) Intentar desde Firebase Firestore (shopwin-ecommerce)
         fetchFromFirestore()?.let { return@withContext it to "Firebase Cloud" }
 
-        // 3) Fallback local incluido en el APK
-        val local = loadBundledCatalog()
         local to "Catálogo del día"
     }
 

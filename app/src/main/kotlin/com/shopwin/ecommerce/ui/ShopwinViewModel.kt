@@ -12,11 +12,12 @@ import com.shopwin.ecommerce.model.Product
 import com.shopwin.ecommerce.model.ProductFilter
 import com.shopwin.ecommerce.model.ShopwinConstants
 import com.shopwin.ecommerce.model.SortOption
+import com.shopwin.ecommerce.model.SupplierOffer
+import com.shopwin.ecommerce.ui.i18n.AppStrings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -36,6 +37,9 @@ data class ShopwinUiState(
     val syncSourceLabel: String = "Sincronizando...",
     val countdownLabel: String = "23:59:59",
     val selectedTab: ShopwinTab = ShopwinTab.HOME,
+    val appLanguage: String = "es",
+    val userCountry: String = "ES",
+    val strings: AppStrings = AppStrings.forLanguage("es"),
     val filter: ProductFilter = ProductFilter(),
     val filteredProducts: List<Product> = emptyList(),
     val coins: Int = ShopwinConstants.INITIAL_WELCOME_COINS,
@@ -43,8 +47,11 @@ data class ShopwinUiState(
     val favoriteIds: Set<String> = emptySet(),
     val unlockedExclusives: List<Product> = emptyList(),
     val selectedProduct: Product? = null,
+    val activeWebViewOffer: SupplierOffer? = null,
     val showFilterSheet: Boolean = false,
     val showCoinsDialog: Boolean = false,
+    val showLanguageDialog: Boolean = false,
+    val showCountryDialog: Boolean = false,
     val showRouletteConfirmDialog: Boolean = false,
     val showRouletteWheelDialog: Boolean = false,
     val roulettePrize: Product? = null,
@@ -65,8 +72,11 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
     private val _selectedTab = MutableStateFlow(ShopwinTab.HOME)
     private val _filter = MutableStateFlow(ProductFilter())
     private val _selectedProduct = MutableStateFlow<Product?>(null)
+    private val _activeWebViewOffer = MutableStateFlow<SupplierOffer?>(null)
     private val _showFilterSheet = MutableStateFlow(false)
     private val _showCoinsDialog = MutableStateFlow(false)
+    private val _showLanguageDialog = MutableStateFlow(false)
+    private val _showCountryDialog = MutableStateFlow(false)
     private val _showRouletteConfirm = MutableStateFlow(false)
     private val _showRouletteWheel = MutableStateFlow(false)
     private val _roulettePrize = MutableStateFlow<Product?>(null)
@@ -82,7 +92,17 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         _countdown,
         _selectedTab
     ) { loading, catalog, sync, countdown, tab ->
-        Quint(loading, catalog, sync, countdown, tab)
+        BaseBundle(loading, catalog, sync, countdown, tab)
+    }
+
+    private val localeFlow = combine(
+        prefsStore.appLanguageFlow,
+        prefsStore.userCountryFlow,
+        _showLanguageDialog,
+        _showCountryDialog,
+        _activeWebViewOffer
+    ) { lang, country, showLang, showCountry, webOffer ->
+        LocaleBundle(lang, country, showLang, showCountry, webOffer)
     }
 
     private val userFlow = combine(
@@ -105,22 +125,29 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         ModalBundle(filterSheet, coinsDialog, rouletteConfirm, rouletteWheel, prize)
     }
 
-    val uiState: StateFlow<ShopwinUiState> = combine(
-        baseFlow,
-        userFlow,
-        modalFlow,
+    private val extraFlow = combine(
         _isRouletteSpinning,
         _snackbar
-    ) { base, user, modal, spinning, snackbar ->
-        // Los productos exclusivos NUNCA aparecen en el feed principal
+    ) { spinning, snack -> spinning to snack }
+
+    val uiState: StateFlow<ShopwinUiState> = combine(
+        baseFlow,
+        localeFlow,
+        userFlow,
+        modalFlow,
+        extraFlow
+    ) { base, loc, user, modal, extra ->
         val publicProducts = base.catalog.products.filter { !it.isExclusive }
-        val filtered = applyFilters(publicProducts, user.filter)
+        val filtered = applyFilters(publicProducts, user.filter, loc.country)
         ShopwinUiState(
             isLoading = base.loading,
             catalog = base.catalog,
             syncSourceLabel = base.sync,
             countdownLabel = base.countdown,
             selectedTab = base.tab,
+            appLanguage = loc.lang,
+            userCountry = loc.country,
+            strings = AppStrings.forLanguage(loc.lang),
             filter = user.filter,
             filteredProducts = filtered,
             coins = user.coins,
@@ -128,13 +155,16 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
             favoriteIds = user.favorites.map { it.id }.toSet(),
             unlockedExclusives = user.unlocked,
             selectedProduct = user.selected,
+            activeWebViewOffer = loc.webOffer,
             showFilterSheet = modal.filterSheet,
             showCoinsDialog = modal.coinsDialog,
+            showLanguageDialog = loc.showLang,
+            showCountryDialog = loc.showCountry,
             showRouletteConfirmDialog = modal.rouletteConfirm,
             showRouletteWheelDialog = modal.rouletteWheel,
             roulettePrize = modal.prize,
-            isRouletteSpinning = spinning,
-            snackbarMessage = snackbar
+            isRouletteSpinning = extra.first,
+            snackbarMessage = extra.second
         )
     }.stateIn(
         scope = viewModelScope,
@@ -178,7 +208,6 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
                 val diffSec = if (targetMs > nowMs) {
                     (targetMs - nowMs) / 1000L
                 } else {
-                    // Fallback: cuenta atrás hasta las 06:00 UTC del siguiente ciclo de 24h
                     val daySec = 86400L
                     daySec - ((nowMs / 1000L) % daySec)
                 }
@@ -214,6 +243,39 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         _selectedTab.value = tab
     }
 
+    fun setShowLanguageDialog(show: Boolean) {
+        _showLanguageDialog.value = show
+    }
+
+    fun setShowCountryDialog(show: Boolean) {
+        _showCountryDialog.value = show
+    }
+
+    fun selectLanguage(langCode: String) {
+        viewModelScope.launch {
+            prefsStore.setAppLanguage(langCode)
+            _showLanguageDialog.value = false
+            val opt = ShopwinConstants.languageOption(langCode)
+            _snackbar.value = "${opt.flag} ${opt.nativeName}"
+        }
+    }
+
+    fun selectUserCountry(countryCode: String) {
+        viewModelScope.launch {
+            prefsStore.setUserCountry(countryCode)
+            _showCountryDialog.value = false
+            _snackbar.value = "${ShopwinConstants.countryFlag(countryCode)} ${ShopwinConstants.countryName(countryCode)}"
+        }
+    }
+
+    fun openSupplierInApp(offer: SupplierOffer) {
+        _activeWebViewOffer.value = offer
+    }
+
+    fun closeSupplierWebView() {
+        _activeWebViewOffer.value = null
+    }
+
     fun updateSearchQuery(query: String) {
         _filter.value = _filter.value.copy(query = query)
     }
@@ -242,10 +304,6 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         _snackbar.value = null
     }
 
-    /**
-     * Abre un producto. Si viene desde la pantalla principal, suma al contador de 7-10 aperturas
-     * y lanza el anuncio intersticial de AdMob cuando corresponde.
-     */
     fun openProduct(product: Product, fromMainScreen: Boolean, activity: Activity?) {
         if (!fromMainScreen || activity == null) {
             _selectedProduct.value = product
@@ -270,11 +328,8 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
     fun toggleFavorite(product: Product) {
         viewModelScope.launch {
             val added = prefsStore.toggleFavorite(product)
-            _snackbar.value = if (added) {
-                "Guardado en Favoritos (protegido ante cambios diarios)"
-            } else {
-                "Eliminado de Favoritos"
-            }
+            val s = uiState.value.strings
+            _snackbar.value = if (added) s.savedToFavorites else s.removedFromFavorites
             val coins = prefsStore.getCoinsSnapshot()
             val favIds = uiState.value.favoriteIds.toMutableSet().apply {
                 if (added) add(product.id) else remove(product.id)
@@ -283,10 +338,6 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    /**
-     * Anuncio Bonificado (Rewarded Ad): el usuario elige voluntariamente ver el anuncio
-     * para recibir monedas.
-     */
     fun watchRewardedAdForCoins(activity: Activity?) {
         if (activity == null) return
         adMobManager.showRewardedAd(
@@ -295,7 +346,7 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
                 viewModelScope.launch {
                     val newBalance = prefsStore.addCoins(ShopwinConstants.REWARDED_AD_COINS)
                     _showCoinsDialog.value = false
-                    _snackbar.value = "+${ShopwinConstants.REWARDED_AD_COINS} monedas conseguidas! Saldo: $newBalance"
+                    _snackbar.value = "+${ShopwinConstants.REWARDED_AD_COINS} 🪙 ($newBalance)"
                     repository.syncUserStateToCloud(
                         currentAnonUid,
                         newBalance,
@@ -308,8 +359,6 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
             }
         )
     }
-
-    // --- Ruleta de Productos Exclusivos ---
 
     fun onRouletteBannerClicked() {
         _showRouletteConfirm.value = true
@@ -332,11 +381,10 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
             if (!paid) {
                 _showRouletteConfirm.value = false
                 _showCoinsDialog.value = true
-                _snackbar.value = "Necesitas ${ShopwinConstants.ROULETTE_COST_COINS} monedas para girar la ruleta."
+                _snackbar.value = "Necesitas ${ShopwinConstants.ROULETTE_COST_COINS} monedas."
                 return@launch
             }
 
-            // Elegimos 1 producto exclusivo oculto del día (priorizando los no revelados aún)
             val alreadyUnlockedIds = uiState.value.unlockedExclusives.map { it.id }.toSet()
             val unseen = exclusives.filterNot { it.id in alreadyUnlockedIds }
             val pool = if (unseen.isNotEmpty()) unseen else exclusives
@@ -347,7 +395,6 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
             _isRouletteSpinning.value = true
             _showRouletteWheel.value = true
 
-            // La ruleta gira exactamente 4 segundos antes de revelar el producto exclusivo
             delay(ShopwinConstants.ROULETTE_SPIN_DURATION_MS)
 
             _isRouletteSpinning.value = false
@@ -376,11 +423,16 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
         _selectedProduct.value = prize
     }
 
-    private fun applyFilters(products: List<Product>, filter: ProductFilter): List<Product> {
+    private fun applyFilters(
+        products: List<Product>,
+        filter: ProductFilter,
+        userCountry: String
+    ): List<Product> {
         val q = filter.query.trim().lowercase(Locale.getDefault())
         val filtered = products.filter { p ->
             val matchesQuery = q.isEmpty() ||
                 p.title.lowercase(Locale.getDefault()).contains(q) ||
+                p.exactSearchQuery.lowercase(Locale.getDefault()).contains(q) ||
                 p.category.lowercase(Locale.getDefault()).contains(q) ||
                 p.tags.any { it.lowercase(Locale.getDefault()).contains(q) }
 
@@ -396,26 +448,48 @@ class ShopwinViewModel(application: Application) : AndroidViewModel(application)
             val matchesMargin = p.profitPercent >= filter.minProfitPercent
 
             val matchesPlatform = filter.platform == "Todas" ||
-                p.sourcePlatform.equals(filter.platform, ignoreCase = true)
+                p.sourcePlatform.equals(filter.platform, ignoreCase = true) ||
+                p.supplierOffers.any { it.storeName.equals(filter.platform, ignoreCase = true) }
 
-            matchesQuery && matchesCategory && matchesCountry && matchesPrice && matchesMargin && matchesPlatform
+            val matchesLocalWh = !filter.onlyLocalWarehouse || p.hasLocalWarehouse(userCountry)
+
+            matchesQuery && matchesCategory && matchesCountry && matchesPrice && matchesMargin && matchesPlatform && matchesLocalWh
         }
 
+        // Priorizar siempre productos con envio desde almacen en el pais del usuario en el orden principal
         return when (filter.sortOption) {
-            SortOption.TREND_DESC -> filtered.sortedByDescending { it.trendScore * 1000 + it.dailyOrders }
-            SortOption.ORDERS_DESC -> filtered.sortedByDescending { it.ordersCount }
-            SortOption.MARGIN_DESC -> filtered.sortedByDescending { it.profitMargin }
+            SortOption.TREND_DESC -> filtered.sortedWith(
+                compareByDescending<Product> { it.hasLocalWarehouse(userCountry) }
+                    .thenByDescending { it.topCountries.any { c -> c.equals(userCountry, true) } }
+                    .thenByDescending { it.trendScore * 1000 + it.dailyOrders }
+            )
+            SortOption.ORDERS_DESC -> filtered.sortedWith(
+                compareByDescending<Product> { it.hasLocalWarehouse(userCountry) }
+                    .thenByDescending { it.ordersCount }
+            )
+            SortOption.MARGIN_DESC -> filtered.sortedWith(
+                compareByDescending<Product> { it.hasLocalWarehouse(userCountry) }
+                    .thenByDescending { it.profitMargin }
+            )
             SortOption.PRICE_ASC -> filtered.sortedBy { it.suggestedPrice }
             SortOption.PRICE_DESC -> filtered.sortedByDescending { it.suggestedPrice }
         }
     }
 
-    private data class Quint(
+    private data class BaseBundle(
         val loading: Boolean,
         val catalog: DailyCatalog,
         val sync: String,
         val countdown: String,
         val tab: ShopwinTab
+    )
+
+    private data class LocaleBundle(
+        val lang: String,
+        val country: String,
+        val showLang: Boolean,
+        val showCountry: Boolean,
+        val webOffer: SupplierOffer?
     )
 
     private data class UserBundle(

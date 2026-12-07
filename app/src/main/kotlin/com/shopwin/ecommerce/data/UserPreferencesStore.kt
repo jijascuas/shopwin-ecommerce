@@ -32,6 +32,8 @@ class UserPreferencesStore(private val context: Context) {
         val PRODUCT_OPENS_SINCE_AD = intPreferencesKey("product_opens_since_ad")
         val INTERSTITIAL_THRESHOLD = intPreferencesKey("interstitial_threshold")
         val ANON_UID = stringPreferencesKey("anon_uid")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val USER_COUNTRY = stringPreferencesKey("user_country")
     }
 
     val coinsFlow: Flow<Int> = context.shopwinDataStore.data.map { prefs ->
@@ -50,6 +52,26 @@ class UserPreferencesStore(private val context: Context) {
 
     val anonUidFlow: Flow<String?> = context.shopwinDataStore.data.map { prefs ->
         prefs[Keys.ANON_UID]
+    }
+
+    val appLanguageFlow: Flow<String> = context.shopwinDataStore.data.map { prefs ->
+        prefs[Keys.APP_LANGUAGE] ?: "es"
+    }
+
+    val userCountryFlow: Flow<String> = context.shopwinDataStore.data.map { prefs ->
+        prefs[Keys.USER_COUNTRY] ?: "ES"
+    }
+
+    suspend fun setAppLanguage(langCode: String) {
+        context.shopwinDataStore.edit { prefs ->
+            prefs[Keys.APP_LANGUAGE] = langCode
+        }
+    }
+
+    suspend fun setUserCountry(countryCode: String) {
+        context.shopwinDataStore.edit { prefs ->
+            prefs[Keys.USER_COUNTRY] = countryCode
+        }
     }
 
     suspend fun setAnonUid(uid: String) {

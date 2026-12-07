@@ -1,6 +1,7 @@
 package com.shopwin.ecommerce.ui
 
 import android.app.Activity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +30,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
@@ -68,12 +69,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shopwin.ecommerce.ads.AdMobAnchoredBanner
 import com.shopwin.ecommerce.model.ShopwinConstants
 import com.shopwin.ecommerce.ui.components.CoinsRewardDialog
+import com.shopwin.ecommerce.ui.components.CountrySelectorDialog
 import com.shopwin.ecommerce.ui.components.FilterBottomSheet
+import com.shopwin.ecommerce.ui.components.LanguageSelectorDialog
 import com.shopwin.ecommerce.ui.components.ProductCard
 import com.shopwin.ecommerce.ui.components.ProductDetailSheet
 import com.shopwin.ecommerce.ui.components.RouletteConfirmDialog
 import com.shopwin.ecommerce.ui.components.RouletteWheelDialog
+import com.shopwin.ecommerce.ui.components.SupplierWebViewDialog
 import com.shopwin.ecommerce.ui.components.TopRouletteBanner
+import com.shopwin.ecommerce.ui.i18n.AppStrings
 import com.shopwin.ecommerce.ui.theme.ShopwinCanvas
 import com.shopwin.ecommerce.ui.theme.ShopwinGold
 import com.shopwin.ecommerce.ui.theme.ShopwinGoldBg
@@ -88,6 +93,7 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
     val context = LocalContext.current
     val activity = context as? Activity
     val snackbarHostState = remember { SnackbarHostState() }
+    val strings = state.strings
 
     LaunchedEffect(state.snackbarMessage) {
         val msg = state.snackbarMessage
@@ -99,13 +105,39 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
 
     Scaffold(
         containerColor = ShopwinCanvas,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // Letrero blanco con letras negras para maxima visibilidad
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Surface(
+                    color = Color.White,
+                    contentColor = Color.Black,
+                    shape = RoundedCornerShape(14.dp),
+                    shadowElevation = 6.dp,
+                    border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = data.visuals.message,
+                        color = Color.Black,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp)
+                    )
+                }
+            }
+        },
         topBar = {
             ShopwinTopBar(
                 coins = state.coins,
                 countdown = state.countdownLabel,
-                onCoinsClick = { viewModel.setShowCoinsDialog(true) },
-                onRefreshClick = { viewModel.refreshCatalog() }
+                appLanguage = state.appLanguage,
+                userCountry = state.userCountry,
+                strings = strings,
+                onLanguageClick = { viewModel.setShowLanguageDialog(true) },
+                onCountryClick = { viewModel.setShowCountryDialog(true) },
+                onCoinsClick = { viewModel.setShowCoinsDialog(true) }
             )
         },
         bottomBar = {
@@ -117,8 +149,8 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                     NavigationBarItem(
                         selected = state.selectedTab == ShopwinTab.HOME,
                         onClick = { viewModel.selectTab(ShopwinTab.HOME) },
-                        icon = { Icon(Icons.Default.Storefront, contentDescription = "Escaparate") },
-                        label = { Text("Ganadores", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        icon = { Icon(Icons.Default.Storefront, contentDescription = strings.tabWinners) },
+                        label = { Text(strings.tabWinners, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ShopwinRed,
                             selectedTextColor = ShopwinRed,
@@ -138,10 +170,10 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                                     }
                                 }
                             ) {
-                                Icon(Icons.Default.Favorite, contentDescription = "Favoritos")
+                                Icon(Icons.Default.Favorite, contentDescription = strings.tabFavorites)
                             }
                         },
-                        label = { Text("Favoritos", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(strings.tabFavorites, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ShopwinRed,
                             selectedTextColor = ShopwinRed,
@@ -161,10 +193,10 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                                     }
                                 }
                             ) {
-                                Icon(Icons.Default.AutoAwesome, contentDescription = "Exclusivos")
+                                Icon(Icons.Default.AutoAwesome, contentDescription = strings.tabExclusives)
                             }
                         },
-                        label = { Text("Exclusivos", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(strings.tabExclusives, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = ShopwinPurple,
                             selectedTextColor = ShopwinPurple,
@@ -190,19 +222,23 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                     activity = activity
                 )
                 ShopwinTab.FAVORITES -> SavedProductsContent(
-                    title = "Tus Productos Favoritos",
-                    subtitle = "Guardados de forma permanente: nunca se pierden con la actualización diaria de 24h.",
-                    emptyMessage = "Pulsa el corazón ❤️ en cualquier producto ganador o exclusivo para guardarlo aquí.",
+                    title = strings.favoritesTitle,
+                    subtitle = strings.favoritesSubtitle,
+                    emptyMessage = strings.favoritesEmpty,
                     products = state.favorites,
+                    userCountry = state.userCountry,
+                    strings = strings,
                     favoriteIds = state.favoriteIds,
                     onProductClick = { viewModel.openProduct(it, fromMainScreen = false, activity = activity) },
                     onToggleFavorite = { viewModel.toggleFavorite(it) }
                 )
                 ShopwinTab.EXCLUSIVES -> SavedProductsContent(
-                    title = "Exclusivos de la Ruleta",
-                    subtitle = "Productos ganadores ocultos que has desbloqueado canjeando monedas.",
-                    emptyMessage = "Aún no has desbloqueado productos exclusivos. Gira la Ruleta en la pantalla principal para revelar 1 ganador oculto.",
+                    title = strings.exclusivesTitle,
+                    subtitle = strings.exclusivesSubtitle,
+                    emptyMessage = strings.exclusivesEmpty,
                     products = state.unlockedExclusives,
+                    userCountry = state.userCountry,
+                    strings = strings,
                     favoriteIds = state.favoriteIds,
                     onProductClick = { viewModel.openProduct(it, fromMainScreen = false, activity = activity) },
                     onToggleFavorite = { viewModel.toggleFavorite(it) }
@@ -213,9 +249,29 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
 
     // --- Modales y Bottom Sheets ---
 
+    if (state.showLanguageDialog) {
+        LanguageSelectorDialog(
+            currentLanguage = state.appLanguage,
+            title = strings.selectLanguage,
+            onSelect = { viewModel.selectLanguage(it) },
+            onDismiss = { viewModel.setShowLanguageDialog(false) }
+        )
+    }
+
+    if (state.showCountryDialog) {
+        CountrySelectorDialog(
+            currentCountry = state.userCountry,
+            title = strings.selectCountry,
+            onSelect = { viewModel.selectUserCountry(it) },
+            onDismiss = { viewModel.setShowCountryDialog(false) }
+        )
+    }
+
     if (state.showFilterSheet) {
         FilterBottomSheet(
             currentFilter = state.filter,
+            userCountry = state.userCountry,
+            strings = strings,
             onApply = { viewModel.updateFilter(it) },
             onReset = { viewModel.resetFilters() },
             onDismiss = { viewModel.setShowFilterSheet(false) }
@@ -256,9 +312,20 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
     state.selectedProduct?.let { product ->
         ProductDetailSheet(
             product = product,
+            userCountry = state.userCountry,
+            strings = strings,
             isFavorite = product.id in state.favoriteIds,
             onToggleFavorite = { viewModel.toggleFavorite(product) },
+            onOpenSupplierInApp = { offer -> viewModel.openSupplierInApp(offer) },
             onDismiss = { viewModel.closeProductDetail() }
+        )
+    }
+
+    state.activeWebViewOffer?.let { offer ->
+        SupplierWebViewDialog(
+            offer = offer,
+            strings = strings,
+            onDismiss = { viewModel.closeSupplierWebView() }
         )
     }
 }
@@ -267,8 +334,12 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
 private fun ShopwinTopBar(
     coins: Int,
     countdown: String,
-    onCoinsClick: () -> Unit,
-    onRefreshClick: () -> Unit
+    appLanguage: String,
+    userCountry: String,
+    strings: AppStrings,
+    onLanguageClick: () -> Unit,
+    onCountryClick: () -> Unit,
+    onCoinsClick: () -> Unit
 ) {
     Surface(
         color = Color.White,
@@ -279,7 +350,7 @@ private fun ShopwinTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -288,36 +359,75 @@ private fun ShopwinTopBar(
                     Text(
                         text = "SHOP",
                         fontWeight = FontWeight.Black,
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         color = ShopwinInk,
                         letterSpacing = (-0.5).sp
                     )
                     Text(
                         text = "WIN",
                         fontWeight = FontWeight.Black,
-                        fontSize = 21.sp,
+                        fontSize = 20.sp,
                         color = ShopwinRed,
                         letterSpacing = (-0.5).sp
                     )
                 }
                 Text(
-                    text = "Actualiza en $countdown • Acceso anónimo",
-                    fontSize = 10.5.sp,
+                    text = "${strings.updatesIn} $countdown",
+                    fontSize = 10.sp,
                     color = ShopwinMuted,
                     fontWeight = FontWeight.Medium
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onRefreshClick, modifier = Modifier.size(36.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Actualizar productos",
-                        tint = ShopwinMuted,
-                        modifier = Modifier.size(20.dp)
-                    )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                // Selector de idioma (15 idiomas mas usados en Google Play)
+                Surface(
+                    color = Color(0xFFF3F4F6),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.clickable(onClick = onLanguageClick)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = strings.selectLanguage,
+                            tint = ShopwinInk,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = appLanguage.uppercase(),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            color = ShopwinInk
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+
+                // Selector de pais justo al lado del idioma
+                Surface(
+                    color = Color(0xFFE0F2FE),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.clickable(onClick = onCountryClick)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = "${ShopwinConstants.countryFlag(userCountry)} $userCountry",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF0369A1)
+                        )
+                    }
+                }
+
                 // Contador de monedas clickable -> abre Anuncio Bonificado
                 Surface(
                     color = ShopwinGoldBg,
@@ -326,34 +436,34 @@ private fun ShopwinTopBar(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.MonetizationOn,
-                            contentDescription = "Monedas",
+                            contentDescription = "Coins",
                             tint = ShopwinGold,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = coins.toString(),
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             color = ShopwinInk
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Box(
                             modifier = Modifier
-                                .size(18.dp)
+                                .size(16.dp)
                                 .clip(CircleShape)
                                 .background(ShopwinRed),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Add,
-                                contentDescription = "Ganar monedas",
+                                contentDescription = "Add coins",
                                 tint = Color.White,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(12.dp)
                             )
                         }
                     }
@@ -369,6 +479,8 @@ private fun HomeShowcaseContent(
     viewModel: ShopwinViewModel,
     activity: Activity?
 ) {
+    val strings = state.strings
+
     if (state.isLoading && state.catalog.products.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = ShopwinRed)
@@ -402,12 +514,12 @@ private fun HomeShowcaseContent(
                 OutlinedTextField(
                     value = state.filter.query,
                     onValueChange = { viewModel.updateSearchQuery(it) },
-                    placeholder = { Text("Buscar ganadores, nichos...", fontSize = 13.sp, color = ShopwinMuted) },
+                    placeholder = { Text(strings.searchHint, fontSize = 13.sp, color = ShopwinMuted) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ShopwinMuted) },
                     trailingIcon = {
                         if (state.filter.query.isNotEmpty()) {
                             IconButton(onClick = { viewModel.updateSearchQuery("") }) {
-                                Icon(Icons.Default.Close, contentDescription = "Borrar", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -442,7 +554,7 @@ private fun HomeShowcaseContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
-                                contentDescription = "Filtros",
+                                contentDescription = strings.filtersTitle,
                                 tint = if (state.filter.activeFilterCount > 0) Color.White else ShopwinInk
                             )
                         }
@@ -489,13 +601,13 @@ private fun HomeShowcaseContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🔥 Top Ganadores Hoy (${state.filteredProducts.size})",
+                    text = "${strings.topWinnersToday} (${state.filteredProducts.size})",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
                     color = ShopwinInk
                 )
                 Text(
-                    text = state.syncSourceLabel,
+                    text = "${ShopwinConstants.countryFlag(state.userCountry)} ${state.syncSourceLabel}",
                     fontSize = 11.sp,
                     color = ShopwinMuted
                 )
@@ -512,19 +624,14 @@ private fun HomeShowcaseContent(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("No hay productos con esos filtros", fontWeight = FontWeight.Bold, color = ShopwinInk)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Prueba a ampliar el rango de precio o cambiar los países.",
-                        color = ShopwinMuted,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
         } else {
             items(state.filteredProducts, key = { it.id }) { product ->
                 ProductCard(
                     product = product,
+                    userCountry = state.userCountry,
+                    strings = strings,
                     isFavorite = product.id in state.favoriteIds,
                     onClick = { viewModel.openProduct(product, fromMainScreen = true, activity = activity) },
                     onToggleFavorite = { viewModel.toggleFavorite(product) }
@@ -540,6 +647,8 @@ private fun SavedProductsContent(
     subtitle: String,
     emptyMessage: String,
     products: List<com.shopwin.ecommerce.model.Product>,
+    userCountry: String,
+    strings: AppStrings,
     favoriteIds: Set<String>,
     onProductClick: (com.shopwin.ecommerce.model.Product) -> Unit,
     onToggleFavorite: (com.shopwin.ecommerce.model.Product) -> Unit
@@ -581,6 +690,8 @@ private fun SavedProductsContent(
             items(products, key = { it.id }) { product ->
                 ProductCard(
                     product = product,
+                    userCountry = userCountry,
+                    strings = strings,
                     isFavorite = product.id in favoriteIds,
                     onClick = { onProductClick(product) },
                     onToggleFavorite = { onToggleFavorite(product) }

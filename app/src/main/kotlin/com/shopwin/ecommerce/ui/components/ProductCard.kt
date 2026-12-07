@@ -31,13 +31,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.shopwin.ecommerce.model.Product
 import com.shopwin.ecommerce.model.ShopwinConstants
+import com.shopwin.ecommerce.ui.i18n.AppStrings
 import com.shopwin.ecommerce.ui.theme.ShopwinGold
 import com.shopwin.ecommerce.ui.theme.ShopwinGreen
 import com.shopwin.ecommerce.ui.theme.ShopwinGreenBg
@@ -50,11 +50,16 @@ import java.util.Locale
 @Composable
 fun ProductCard(
     product: Product,
+    userCountry: String,
+    strings: AppStrings,
     isFavorite: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val hasLocalWh = product.hasLocalWarehouse(userCountry)
+    val rankedCountries = product.rankedCountries()
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -64,7 +69,6 @@ fun ProductCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Imagen con badge viral y boton de corazon (Favoritos)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -78,7 +82,6 @@ fun ProductCard(
                     modifier = Modifier.matchParentSize()
                 )
 
-                // Badge superior izquierdo
                 if (product.viralBadge.isNotBlank()) {
                     Surface(
                         color = if (product.isExclusive) ShopwinPurple else ShopwinInk.copy(alpha = 0.82f),
@@ -98,7 +101,6 @@ fun ProductCard(
                     }
                 }
 
-                // Corazon para guardar en favoritos
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -111,13 +113,12 @@ fun ProductCard(
                 ) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Guardar favorito",
+                        contentDescription = "Favorite",
                         tint = if (isFavorite) ShopwinRed else ShopwinInk,
                         modifier = Modifier.size(18.dp)
                     )
                 }
 
-                // Trend Score badge inferior izquierdo
                 Surface(
                     color = Color.White.copy(alpha = 0.94f),
                     shape = RoundedCornerShape(6.dp),
@@ -136,6 +137,25 @@ fun ProductCard(
             }
 
             Column(modifier = Modifier.padding(10.dp)) {
+                // Etiqueta destacada de envio desde almacen local del pais del usuario
+                if (hasLocalWh) {
+                    Surface(
+                        color = Color(0xFFE0F2FE),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.padding(bottom = 5.dp)
+                    ) {
+                        Text(
+                            text = "📦 ${strings.warehouseLabel(ShopwinConstants.countryName(userCountry))}",
+                            color = Color(0xFF0369A1),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
                 Text(
                     text = product.title,
                     color = ShopwinInk,
@@ -149,7 +169,6 @@ fun ProductCard(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Precio recomendado vs coste proveedor (estilo AliExpress)
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -161,10 +180,9 @@ fun ProductCard(
                         fontSize = 16.sp
                     )
                     Text(
-                        text = String.format(Locale.US, "Coste $%.2f", product.supplierPrice),
+                        text = String.format(Locale.US, "%s $%.2f", strings.costLabel, product.supplierPrice),
                         color = ShopwinMuted,
                         fontSize = 10.5.sp,
-                        textDecoration = TextDecoration.None,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -172,7 +190,6 @@ fun ProductCard(
 
                 Spacer(modifier = Modifier.height(5.dp))
 
-                // Margen de beneficio destacado
                 Surface(
                     color = ShopwinGreenBg,
                     shape = RoundedCornerShape(6.dp)
@@ -180,7 +197,8 @@ fun ProductCard(
                     Text(
                         text = String.format(
                             Locale.US,
-                            "Beneficio +$%.2f (%d%%)",
+                            "%s +$%.2f (%d%%)",
+                            strings.profitLabel,
                             product.profitMargin,
                             product.profitPercent
                         ),
@@ -193,7 +211,6 @@ fun ProductCard(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Ventas + Rating + Banderas top paises
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -213,8 +230,9 @@ fun ProductCard(
                             fontSize = 10.5.sp
                         )
                     }
+                    // Banderas ordenadas de mas compras a menos
                     Text(
-                        text = product.topCountries.take(3).joinToString("") { ShopwinConstants.countryFlag(it) },
+                        text = rankedCountries.take(3).joinToString("") { ShopwinConstants.countryFlag(it.code) },
                         fontSize = 11.sp
                     )
                 }

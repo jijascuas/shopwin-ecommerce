@@ -3,10 +3,30 @@ package com.shopwin.ecommerce.model
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class SupplierOffer(
+    val storeName: String,
+    val price: Double,
+    val url: String,
+    val isB2B: Boolean = false,
+    val b2bLabel: String = "",
+    val minOrderQty: Int = 1,
+    val shippingEstimate: String = "5-12 días",
+    val warehouseCountries: List<String> = emptyList(),
+    val strongCountries: List<String> = emptyList()
+)
+
+@Serializable
+data class CountrySale(
+    val code: String,
+    val sharePercent: Int
+)
+
+@Serializable
 data class Product(
     val id: String,
     val slug: String = "",
     val title: String,
+    val exactSearchQuery: String = "",
     val description: String,
     val category: String,
     val supplierPrice: Double,
@@ -19,18 +39,69 @@ data class Product(
     val trendScore: Int,
     val viralBadge: String = "",
     val topCountries: List<String> = emptyList(),
+    val countrySales: List<CountrySale> = emptyList(),
+    val warehouseCountries: List<String> = emptyList(),
     val sourcePlatform: String = "AliExpress",
     val supplierUrl: String = "",
+    val supplierOffers: List<SupplierOffer> = emptyList(),
     val imageUrl: String = "",
     val adAngle: String = "",
     val tags: List<String> = emptyList(),
     val isExclusive: Boolean = false,
     val updatedAt: String = ""
-)
+) {
+    /**
+     * Devuelve los paises ordenados estrictamente de mas compras a menos compras.
+     */
+    fun rankedCountries(): List<CountrySale> {
+        if (countrySales.isNotEmpty()) {
+            return countrySales.sortedByDescending { it.sharePercent }
+        }
+        return topCountries.mapIndexed { idx, code ->
+            CountrySale(code = code, sharePercent = (40 - idx * 7).coerceAtLeast(6))
+        }
+    }
+
+    /**
+     * Devuelve las ofertas de tiendas ordenadas por conveniencia para el pais del usuario primero
+     * (almacen local -> tienda fuerte en ese pais -> resto) y dentro de cada grupo de mas barata a mas cara.
+     */
+    fun sortedOffersForCountry(userCountry: String, prioritizeCountry: Boolean = true): List<SupplierOffer> {
+        val base = if (supplierOffers.isNotEmpty()) {
+            supplierOffers
+        } else if (supplierUrl.isNotBlank()) {
+            listOf(
+                SupplierOffer(
+                    storeName = sourcePlatform,
+                    price = supplierPrice,
+                    url = supplierUrl
+                )
+            )
+        } else {
+            emptyList()
+        }
+
+        if (!prioritizeCountry) {
+            return base.sortedBy { it.price }
+        }
+
+        return base.sortedWith(
+            compareBy<SupplierOffer>(
+                { offer -> if (offer.warehouseCountries.any { it.equals(userCountry, true) }) 0 else 1 },
+                { offer -> if (offer.strongCountries.any { it.equals(userCountry, true) }) 0 else 1 },
+                { offer -> offer.price }
+            )
+        )
+    }
+
+    fun hasLocalWarehouse(userCountry: String): Boolean =
+        warehouseCountries.any { it.equals(userCountry, ignoreCase = true) } ||
+            supplierOffers.any { offer -> offer.warehouseCountries.any { it.equals(userCountry, ignoreCase = true) } }
+}
 
 @Serializable
 data class DailyCatalog(
-    val version: Int = 1,
+    val version: Int = 2,
     val date: String = "",
     val updatedAt: String = "",
     val nextUpdateAt: String = "",
@@ -54,6 +125,12 @@ data class CountryOption(
     val name: String
 )
 
+data class LanguageOption(
+    val code: String,
+    val flag: String,
+    val nativeName: String
+)
+
 object ShopwinConstants {
     const val ROULETTE_COST_COINS = 50
     const val REWARDED_AD_COINS = 25
@@ -65,36 +142,85 @@ object ShopwinConstants {
         "Electrónica",
         "Hogar",
         "Belleza",
+        "Cocina",
         "Fitness",
         "Mascotas",
-        "Cocina",
         "Gadgets",
-        "Moda"
+        "Moda",
+        "Coche",
+        "Oficina",
+        "Bebés",
+        "Outdoor"
     )
 
     val PLATFORMS = listOf(
         "Todas",
         "AliExpress",
-        "TikTok Shop",
-        "Amazon Movers",
-        "eBay Trending",
-        "CJ Dropshipping"
+        "Temu",
+        "Banggood",
+        "DHgate",
+        "Shein",
+        "Geekbuying",
+        "Wish",
+        "Gearbest",
+        "Alibaba",
+        "1688.com",
+        "Made-in-China",
+        "Global Sources",
+        "Hacoo",
+        "Taobao"
+    )
+
+    // 15 idiomas mas usados en Google Play
+    val LANGUAGES = listOf(
+        LanguageOption("es", "🇪🇸", "Español"),
+        LanguageOption("en", "🇺🇸", "English"),
+        LanguageOption("pt", "🇧🇷", "Português"),
+        LanguageOption("fr", "🇫🇷", "Français"),
+        LanguageOption("de", "🇩🇪", "Deutsch"),
+        LanguageOption("it", "🇮🇹", "Italiano"),
+        LanguageOption("ru", "🇷🇺", "Русский"),
+        LanguageOption("hi", "🇮🇳", "हिन्दी"),
+        LanguageOption("id", "🇮🇩", "Bahasa Indonesia"),
+        LanguageOption("ar", "🇸🇦", "العربية"),
+        LanguageOption("ja", "🇯🇵", "日本語"),
+        LanguageOption("ko", "🇰🇷", "한국어"),
+        LanguageOption("tr", "🇹🇷", "Türkçe"),
+        LanguageOption("zh", "🇨🇳", "中文"),
+        LanguageOption("pl", "🇵🇱", "Polski")
     )
 
     val COUNTRIES = listOf(
-        CountryOption("US", "🇺🇸", "Estados Unidos"),
         CountryOption("ES", "🇪🇸", "España"),
-        CountryOption("UK", "🇬🇧", "Reino Unido"),
+        CountryOption("US", "🇺🇸", "Estados Unidos"),
         CountryOption("MX", "🇲🇽", "México"),
+        CountryOption("UK", "🇬🇧", "Reino Unido"),
         CountryOption("DE", "🇩🇪", "Alemania"),
         CountryOption("FR", "🇫🇷", "Francia"),
+        CountryOption("IT", "🇮🇹", "Italia"),
         CountryOption("BR", "🇧🇷", "Brasil"),
         CountryOption("CA", "🇨🇦", "Canadá"),
-        CountryOption("AU", "🇦🇺", "Australia")
+        CountryOption("AU", "🇦🇺", "Australia"),
+        CountryOption("CO", "🇨🇴", "Colombia"),
+        CountryOption("AR", "🇦🇷", "Argentina"),
+        CountryOption("CL", "🇨🇱", "Chile"),
+        CountryOption("PT", "🇵🇹", "Portugal"),
+        CountryOption("PL", "🇵🇱", "Polonia"),
+        CountryOption("TR", "🇹🇷", "Turquía"),
+        CountryOption("JP", "🇯🇵", "Japón"),
+        CountryOption("KR", "🇰🇷", "Corea del Sur"),
+        CountryOption("IN", "🇮🇳", "India"),
+        CountryOption("ID", "🇮🇩", "Indonesia")
     )
 
     fun countryFlag(code: String): String =
         COUNTRIES.firstOrNull { it.code.equals(code, ignoreCase = true) }?.flag ?: "🌍"
+
+    fun countryName(code: String): String =
+        COUNTRIES.firstOrNull { it.code.equals(code, ignoreCase = true) }?.name ?: code
+
+    fun languageOption(code: String): LanguageOption =
+        LANGUAGES.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: LANGUAGES.first()
 }
 
 data class ProductFilter(
@@ -105,6 +231,7 @@ data class ProductFilter(
     val maxPrice: Float = 150f,
     val minProfitPercent: Int = 0,
     val platform: String = "Todas",
+    val onlyLocalWarehouse: Boolean = false,
     val sortOption: SortOption = SortOption.TREND_DESC
 ) {
     val activeFilterCount: Int
@@ -115,6 +242,7 @@ data class ProductFilter(
             if (minPrice > 0f || maxPrice < 150f) count++
             if (minProfitPercent > 0) count++
             if (platform != "Todas") count++
+            if (onlyLocalWarehouse) count++
             if (sortOption != SortOption.TREND_DESC) count++
             return count
         }
