@@ -252,17 +252,16 @@ fun RouletteConfirmDialog(
                 textAlign = TextAlign.Center
             )
         },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        text = if (hasEnough) {
+            null
+        } else {
+            {
                 Text(
-                    text = if (hasEnough) {
-                        "Se canjearán ${ShopwinConstants.ROULETTE_COST_COINS} monedas (tienes $coins) para girar la ruleta durante 4 segundos y revelar 1 producto ganador exclusivo oculto del día."
-                    } else {
-                        "Necesitas ${ShopwinConstants.ROULETTE_COST_COINS} monedas para girar la ruleta y actualmente tienes $coins. Puedes conseguir +${ShopwinConstants.REWARDED_AD_COINS} monedas gratis viendo un anuncio bonificado."
-                    },
+                    text = "Te faltan monedas (tienes $coins/${ShopwinConstants.ROULETTE_COST_COINS}).",
                     textAlign = TextAlign.Center,
                     color = ShopwinMuted,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         },
