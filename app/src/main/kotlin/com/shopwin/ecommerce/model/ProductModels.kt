@@ -136,7 +136,7 @@ object ShopwinConstants {
     const val REWARDED_AD_COINS = 10
     const val MAX_COINS = 999
     const val MAX_SAVED_PRODUCTS = 100
-    const val INITIAL_WELCOME_COINS = 60
+    const val INITIAL_WELCOME_COINS = 0
     const val ROULETTE_SPIN_DURATION_MS = 4000L
 
     val CATEGORIES = listOf(
