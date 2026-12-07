@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,13 +64,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shopwin.ecommerce.R
 import com.shopwin.ecommerce.ads.AdMobAnchoredBanner
 import com.shopwin.ecommerce.model.ShopwinConstants
 import com.shopwin.ecommerce.ui.components.CoinsRewardDialog
@@ -408,22 +412,13 @@ private fun ShopwinTopBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "SHOP",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp,
-                        color = ShopwinInk,
-                        letterSpacing = (-0.5).sp
-                    )
-                    Text(
-                        text = "WIN",
-                        fontWeight = FontWeight.Black,
-                        fontSize = 20.sp,
-                        color = ShopwinRed,
-                        letterSpacing = (-0.5).sp
-                    )
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.shopwin_logo_header),
+                    contentDescription = "SHOPWIN",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.height(26.dp)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${strings.updatesIn} $countdown",
                     fontSize = 10.sp,
