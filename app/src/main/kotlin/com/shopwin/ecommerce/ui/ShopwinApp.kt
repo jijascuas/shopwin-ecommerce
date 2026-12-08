@@ -1,8 +1,6 @@
 package com.shopwin.ecommerce.ui
 
 import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
@@ -62,7 +60,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,7 +77,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shopwin.ecommerce.BuildConfig
 import com.shopwin.ecommerce.R
 import com.shopwin.ecommerce.ads.AdMobAnchoredBanner
 import com.shopwin.ecommerce.model.ShopwinConstants
@@ -85,6 +84,7 @@ import com.shopwin.ecommerce.ui.components.CoinsRewardDialog
 import com.shopwin.ecommerce.ui.components.CountrySelectorDialog
 import com.shopwin.ecommerce.ui.components.FilterBottomSheet
 import com.shopwin.ecommerce.ui.components.LanguageSelectorDialog
+import com.shopwin.ecommerce.ui.components.PrivacyPolicyDialog
 import com.shopwin.ecommerce.ui.components.ProductCard
 import com.shopwin.ecommerce.ui.components.ProductDetailSheet
 import com.shopwin.ecommerce.ui.components.RouletteConfirmDialog
@@ -106,6 +106,7 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
     val context = LocalContext.current
     val activity = context as? Activity
     val snackbarHostState = remember { SnackbarHostState() }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
     val strings = state.strings
 
     LaunchedEffect(state.snackbarMessage) {
@@ -151,7 +152,7 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                 onLanguageClick = { viewModel.setShowLanguageDialog(true) },
                 onCountryClick = { viewModel.setShowCountryDialog(true) },
                 onCoinsClick = { viewModel.setShowCoinsDialog(true) },
-                onPrivacyPolicyClick = { openPrivacyPolicy(context) }
+                onPrivacyPolicyClick = { showPrivacyPolicyDialog = true }
             )
         },
         bottomBar = {
@@ -261,7 +262,7 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                     state = state,
                     viewModel = viewModel,
                     activity = activity,
-                    onPrivacyPolicyClick = { openPrivacyPolicy(context) }
+                    onPrivacyPolicyClick = { showPrivacyPolicyDialog = true }
                 )
                 ShopwinTab.FAVORITES -> SavedProductsContent(
                     title = "${strings.favoritesTitle} (${state.favorites.size}/${ShopwinConstants.MAX_SAVED_PRODUCTS})",
@@ -395,6 +396,13 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
             productQuery = query,
             strings = strings,
             onDismiss = { viewModel.closeSupplierWebView() }
+        )
+    }
+
+    if (showPrivacyPolicyDialog) {
+        PrivacyPolicyDialog(
+            strings = strings,
+            onDismiss = { showPrivacyPolicyDialog = false }
         )
     }
 }
@@ -750,29 +758,6 @@ private fun HomeShowcaseContent(
                     )
                 }
             }
-        }
-    }
-}
-
-private fun openPrivacyPolicy(context: Context) {
-    val uri = Uri.parse(BuildConfig.PRIVACY_POLICY_URL)
-    val launchedCustomTab = runCatching {
-        val colorParams = CustomTabColorSchemeParams.Builder()
-            .setToolbarColor(android.graphics.Color.WHITE)
-            .build()
-        val customTabs = CustomTabsIntent.Builder()
-            .setDefaultColorSchemeParams(colorParams)
-            .setShowTitle(true)
-            .build()
-        customTabs.launchUrl(context, uri)
-        true
-    }.getOrDefault(false)
-    if (!launchedCustomTab) {
-        runCatching {
-            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
         }
     }
 }

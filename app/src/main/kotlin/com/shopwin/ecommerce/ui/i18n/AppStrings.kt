@@ -56,6 +56,7 @@ data class AppStrings(
     val missingCoinsTemplate: String = "Te faltan monedas ({coins}/{cost}).",
     val nichePrefix: String = "Nicho",
     val privacyPolicy: String = "Política de privacidad",
+    val closeAndReturnToApp: String = "Cerrar y volver a la app",
     val categoryTranslations: Map<String, String> = emptyMap()
 ) {
     fun warehouseLabel(countryName: String): String =
@@ -248,6 +249,24 @@ data class AppStrings(
             "pl" to "Polityka prywatności"
         )
 
+        private val CLOSE_RETURN_BY_LANG: Map<String, String> = mapOf(
+            "es" to "Cerrar y volver a la app",
+            "en" to "Close & return to app",
+            "pt" to "Fechar e voltar ao app",
+            "fr" to "Fermer et revenir à l'app",
+            "de" to "Schließen & zurück zur App",
+            "it" to "Chiudi e torna all'app",
+            "ru" to "Закрыть и вернуться в приложение",
+            "hi" to "बंद करें और ऐप पर लौटें",
+            "id" to "Tutup & kembali ke aplikasi",
+            "ar" to "إغلاق والعودة إلى التطبيق",
+            "ja" to "閉じてアプリに戻る",
+            "ko" to "닫고 앱으로 돌아가기",
+            "tr" to "Kapat ve uygulamaya dön",
+            "zh" to "关闭并返回应用",
+            "pl" to "Zamknij i wróć do aplikacji"
+        )
+
         fun forLanguage(code: String): AppStrings {
             val lang = code.lowercase()
             val base = baseForLanguage(lang)
@@ -267,6 +286,7 @@ data class AppStrings(
                 missingCoinsTemplate = rex[5],
                 nichePrefix = NICHE_PREFIX_BY_LANG[lang] ?: "Nicho",
                 privacyPolicy = PRIVACY_POLICY_BY_LANG[lang] ?: "Privacy Policy",
+                closeAndReturnToApp = CLOSE_RETURN_BY_LANG[lang] ?: "Close & return to app",
                 categoryTranslations = CATS_BY_LANG[lang] ?: CATS_BY_LANG["es"]!!
             )
         }
