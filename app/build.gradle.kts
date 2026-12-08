@@ -31,6 +31,12 @@ android {
       "GITHUB_PRODUCTS_URL",
       "\"https://raw.githubusercontent.com/jijascuas/shopwin-ecommerce/main/data/daily_products.json\""
     )
+    // URL publica de la Politica de Privacidad (GitHub Pages desde /docs/privacy-policy.html)
+    buildConfigField(
+      "String",
+      "PRIVACY_POLICY_URL",
+      "\"https://jijascuas.github.io/shopwin-ecommerce/privacy-policy.html\""
+    )
     // IDs oficiales de prueba de Google AdMob (reemplazar por tus IDs de produccion en AdMob antes de publicar)
     buildConfigField(
       "String",

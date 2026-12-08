@@ -1,6 +1,8 @@
 package com.shopwin.ecommerce.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
@@ -69,10 +72,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shopwin.ecommerce.BuildConfig
 import com.shopwin.ecommerce.R
 import com.shopwin.ecommerce.ads.AdMobAnchoredBanner
 import com.shopwin.ecommerce.model.ShopwinConstants
@@ -145,7 +150,8 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                 strings = strings,
                 onLanguageClick = { viewModel.setShowLanguageDialog(true) },
                 onCountryClick = { viewModel.setShowCountryDialog(true) },
-                onCoinsClick = { viewModel.setShowCoinsDialog(true) }
+                onCoinsClick = { viewModel.setShowCoinsDialog(true) },
+                onPrivacyPolicyClick = { openPrivacyPolicy(context) }
             )
         },
         bottomBar = {
@@ -254,7 +260,8 @@ fun ShopwinApp(viewModel: ShopwinViewModel) {
                 ShopwinTab.HOME -> HomeShowcaseContent(
                     state = state,
                     viewModel = viewModel,
-                    activity = activity
+                    activity = activity,
+                    onPrivacyPolicyClick = { openPrivacyPolicy(context) }
                 )
                 ShopwinTab.FAVORITES -> SavedProductsContent(
                     title = "${strings.favoritesTitle} (${state.favorites.size}/${ShopwinConstants.MAX_SAVED_PRODUCTS})",
@@ -401,7 +408,8 @@ private fun ShopwinTopBar(
     strings: AppStrings,
     onLanguageClick: () -> Unit,
     onCountryClick: () -> Unit,
-    onCoinsClick: () -> Unit
+    onCoinsClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit
 ) {
     Surface(
         color = Color.White,
@@ -434,8 +442,27 @@ private fun ShopwinTopBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
+                // Acceso directo a la Politica de Privacidad (en ingles)
+                Surface(
+                    color = Color(0xFFF3F4F6),
+                    shape = CircleShape,
+                    modifier = Modifier.clickable(onClick = onPrivacyPolicyClick)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Policy,
+                            contentDescription = strings.privacyPolicy,
+                            tint = ShopwinMuted,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
                 // Selector de idioma (15 idiomas mas usados en Google Play)
                 Surface(
                     color = Color(0xFFF3F4F6),
@@ -530,7 +557,8 @@ private fun ShopwinTopBar(
 private fun HomeShowcaseContent(
     state: ShopwinUiState,
     viewModel: ShopwinViewModel,
-    activity: Activity?
+    activity: Activity?,
+    onPrivacyPolicyClick: () -> Unit
 ) {
     val strings = state.strings
 
@@ -688,6 +716,63 @@ private fun HomeShowcaseContent(
                     onToggleFavorite = { viewModel.toggleFavorite(product) }
                 )
             }
+        }
+
+        // 6. Enlace a la Politica de Privacidad en el pie de la app
+        item(span = { GridItemSpan(2) }) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 14.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onPrivacyPolicyClick)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Policy,
+                        contentDescription = null,
+                        tint = ShopwinMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = strings.privacyPolicy,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = ShopwinMuted,
+                        textDecoration = TextDecoration.Underline
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun openPrivacyPolicy(context: Context) {
+    val uri = Uri.parse(BuildConfig.PRIVACY_POLICY_URL)
+    val launchedCustomTab = runCatching {
+        val colorParams = CustomTabColorSchemeParams.Builder()
+            .setToolbarColor(android.graphics.Color.WHITE)
+            .build()
+        val customTabs = CustomTabsIntent.Builder()
+            .setDefaultColorSchemeParams(colorParams)
+            .setShowTitle(true)
+            .build()
+        customTabs.launchUrl(context, uri)
+        true
+    }.getOrDefault(false)
+    if (!launchedCustomTab) {
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
         }
     }
 }

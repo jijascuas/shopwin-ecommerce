@@ -55,6 +55,7 @@ data class AppStrings(
     val viewAnalysis: String = "Ver análisis",
     val missingCoinsTemplate: String = "Te faltan monedas ({coins}/{cost}).",
     val nichePrefix: String = "Nicho",
+    val privacyPolicy: String = "Política de privacidad",
     val categoryTranslations: Map<String, String> = emptyMap()
 ) {
     fun warehouseLabel(countryName: String): String =
@@ -229,6 +230,24 @@ data class AppStrings(
             "pl" to listOf("EKSKLUZYWNE ({count})", "SZUKAMY TWOJEGO HITU...", "Kręcenie ruletką (4s)...", "👑 ODBLOKOWANO HIT!", "Zobacz analizę", "Za mało monet ({coins}/{cost}).")
         )
 
+        private val PRIVACY_POLICY_BY_LANG: Map<String, String> = mapOf(
+            "es" to "Política de privacidad",
+            "en" to "Privacy Policy",
+            "pt" to "Política de Privacidade",
+            "fr" to "Politique de confidentialité",
+            "de" to "Datenschutzerklärung",
+            "it" to "Informativa sulla privacy",
+            "ru" to "Политика конфиденциальности",
+            "hi" to "गोपनीयता नीति",
+            "id" to "Kebijakan Privasi",
+            "ar" to "سياسة الخصوصية",
+            "ja" to "プライバシーポリシー",
+            "ko" to "개인정보 처리방침",
+            "tr" to "Gizlilik Politikası",
+            "zh" to "隐私政策",
+            "pl" to "Polityka prywatności"
+        )
+
         fun forLanguage(code: String): AppStrings {
             val lang = code.lowercase()
             val base = baseForLanguage(lang)
@@ -247,6 +266,7 @@ data class AppStrings(
                 viewAnalysis = rex[4],
                 missingCoinsTemplate = rex[5],
                 nichePrefix = NICHE_PREFIX_BY_LANG[lang] ?: "Nicho",
+                privacyPolicy = PRIVACY_POLICY_BY_LANG[lang] ?: "Privacy Policy",
                 categoryTranslations = CATS_BY_LANG[lang] ?: CATS_BY_LANG["es"]!!
             )
         }
